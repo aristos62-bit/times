@@ -131,10 +131,10 @@ presentation/<screen>/
 ### 2.1 Κεντρική Σελίδα — Γραφήματα & Στατιστικά
 
 **Σκοπός**: σύνολα δαπανών (καθαρά, μετά έκπτωση §3) ανά περίοδο σε 5 πίτες
-με 3D-εφέ + πορεία τιμής είδους (γραμμή) + «Προσαρμογή Οθόνης»
-από τον χρήστη (τελευταία γραμμή).
+με 3D-εφέ + πορεία τιμής είδους (γραμμή) + ετήσια πορεία αγορών ανά μήνα
+(γραμμή 3D) + «Προσαρμογή Οθόνης» από τον χρήστη (τελευταία γραμμή).
 
-**Γραφήματα (όλα pie, σύνολα €, καθαρά §3)**
+**Γραφήματα (5 πίτες + 2 γραμμές, σύνολα €, καθαρά §3)**
 1. Ανά προμηθευτή · 2. Ανά κατηγορία · 3. Ανά υποκατηγορία · 4. Ανά τμήμα · 5. Top-10 είδη (κατά σύνολο € · +dropdown μετρικής €/Τεμ/Κιλ/Λτ, persisted — € αμετάβλητο, ποσότητες σε `QtyPieChart` με reuse painter).
 6. Πορεία τιμής είδους (γραμμή, καθαρή €/μονάδα §3, όχι πίτα):
 επιλογή είδους (search, χωρίς «+») + περίοδος κάρτας· 1 point = 1 γραμμή
@@ -152,26 +152,45 @@ presentation/<screen>/
   είναι λίγες, προσωπική χρήση) και το slice top-N + «Λοιπά» γίνεται
   στον provider· το `limit` του `ChartQuery` εφαρμόζεται εκεί
   (SPoT `pieMaxSlices`/`topItemsLimit`).
+7. Ετήσια πορεία αγορών ανά μήνα (γραμμή 3D, ΠΑΝΤΑ τρέχον έτος 01/01–31/12):
+- 12 σταθερά σημεία (μήνας χωρίς αγορές = 0 €)· καμία περίοδος/selector στην
+  κάρτα (υπότιτλος = σταθερή χρονιά).
+- 4 φίλτρα χωρίς persistence: προμηθευτής (ορθογώνιος) + αλυσίδα
+  κατηγορία → υποκατηγορία → τμήμα (γονέας μηδενίζει τα παιδιά)· κενό =
+  «όλα»· «Καθαρισμός φίλτρων»/«Όλοι οι προμηθευτές» = πλήρες reset.
+  Το state είναι `AnnualPurchasesFilter` (Freezed, μόνο μνήμης) και τα 4
+  πεδία ξαναχτίζονται άδεια μέσω epoch στα keys (widget-only, βλ. §2.4.1).
+- Σχεδίαση: ομαλή καμπύλη Catmull-Rom → cubic Bézier (καμία γωνία, clamp στο
+  plot)· 3D εφέ με gradient κάτω από τη γραμμή + σκουρότερη «πλάκα» βάθους
+  (reuse `Pie3dPainter.darken`, μόνο `ColorScheme`)· ελάχιστο διάστημα
+  `annualPurchasesMonthSpacing` (96px) ανά μήνα και **οριζόντιο scroll** μέσα
+  στην κάρτα (διακριτικό `Scrollbar`) αντί για πίνακα fallback· ετικέτες
+  ποσού και μηνών ΠΑΝΤΑ οριζόντιες (το διάστημα προσαρμόζεται στο πλάτος της
+  μεγαλύτερης ετικέτας + κενό → καμία επικάλυψη).
 
 **Περίοδος ανά γράφημα (Ημέρα/Εβδομάδα/Μήνας/Έτος/Προσαρμοσμένο)**
 - Κάθε κάρτα έχει δικό της selector (date-range picker στο Προσαρμοσμένο)·
   default Μήνας (τρέχων). Global φίλτρο ΔΕΝ υπάρχει.
 - `PeriodType` (app_enums): day/week/month/year/custom (+
   `DateTimeRange?` για custom, validation from≤to).
+- Εξαίρεση: «Ετήσια πορεία αγορών ανά μήνα» ΔΕΝ έχει selector — πάντα
+  `PeriodType.year` του τρέχοντος έτους (η κάρτα δεν έχει έννοια περιόδου).
 
 **Προσαρμογή Οθόνης (τελευταία γραμμή, collapsible — pattern Ρυθμίσεων)**
 - Ανά γράφημα: ορατότητα (switch), περίοδος, σειρά (βέλη πάνω/κάτω).
 - Persisted σε SharedPreferences (SPoT keys, pattern theme)·
-  default: και τα 6 ορατά, Μήνας, σειρά 1-2-3-4-5-6· corrupt → defaults.
+  default: και τα 7 ορατά, Μήνας, σειρά 1-2-3-4-5-6-7· corrupt → defaults.
 
 **Δομή αρχείων**
 ```
 presentation/home/
 ├── home_page.dart                     -- ConsumerWidget, ΜΟΝΟ layout/σύνθεση
 ├── controllers/
-│   └── home_chart_config_controller.dart -- plain Notifier, persisted config
+│   ├── home_chart_config_controller.dart -- plain Notifier, persisted config
+│   └── annual_purchases_filter_controller.dart -- plain Notifier, 4 φίλτρα (μόνο μνήμης)
 ├── state/
-│   └── home_chart_config.dart         -- Freezed: ανά γράφημα {visible, order, period} (6 entries)
+│   ├── home_chart_config.dart         -- Freezed: ανά γράφημα {visible, order, period} (7 entries)
+│   └── annual_purchases_filter.dart   -- Freezed: {supplierId, categoryId, subCategoryId, itemGroupId}
 └── widgets/
     ├── pie_3d_chart.dart              -- generic πίτα 3D-εφέ + legend δεξιά + auto-size
     ├── home_chart_card.dart           -- τίτλος + period selector + AsyncValue states
@@ -181,8 +200,11 @@ presentation/home/
     ├── item_trend_card.dart           -- 6η κάρτα: επιλογή είδους + locked banner + γραμμή + states
     ├── item_trend_chart.dart          -- custom line painter + άξονες + auto-size
     ├── item_trend_fallback_list.dart  -- στενό container safety net, χωρίς σύνολο
+    ├── annual_purchases_card.dart     -- 7η κάρτα: τίτλος + σταθερό έτος + φίλτρα + states + σύνολο έτους
+    ├── annual_purchases_filter_bar.dart -- 4 SearchableDropdownField σε αλυσίδα + reset (epoch στα keys)
+    ├── annual_purchases_chart.dart    -- γραμμή 3D (smooth κάμπυλη) + οριζόντιο scroll + Scrollbar
     ├── home_customization_section.dart -- «Προσαρμογή Οθόνης» (visibility/period/order)
-    └── chart_fallback_table.dart      -- στενό container safety net
+    └── chart_fallback_table.dart      -- στενό container safety net (πίτες/πορεία)
 ```
 - Trend-line + bar σύγκρισης + global `period_filter_bar`/`category_filter_chip` → **εκτός scope** (ρητό).
 
@@ -192,15 +214,16 @@ presentation/home/
 - 5 streams ( `supplierTotalsStreamProvider` / `categoryTotalsStreamProvider` / `subCategoryTotalsStreamProvider` / `itemGroupTotalsStreamProvider` / `topItemsStreamProvider`, `.family` ανά `ChartQuery{from,to,limit}`) → repo passthrough (error-mapping μόνο) → DAO aggregations (§3).
 - Μετρικές Top-10: `topItemsMetricProvider` (plain `Notifier<TopItemsMetric>`, persisted `topItemsMetricKey`) + `topItemsByUnitProvider` (`autoDispose.family` ανά `TopItemsQtyQuery{from,to,unitId}` → top-10 + «Λοιπά» in-provider) → repo passthrough → `ReceiptDao.watchTopItemsByUnit` (SUM/GROUP, §3).
 - Πορεία: `selectedTrendItemProvider` (plain `Notifier<int?>`, persisted `trendSelectedItemKey`) + `itemTrendSearchProvider` (family, LIKE) + `itemTrendProvider` (`autoDispose.family` ανά `ItemTrendQuery{itemId,unitId,from,to}` → split κλειδωμένης μονάδας + cap `trendMaxPoints` in-provider) → repo passthrough → `ReceiptLineDao.watchItemHistory` (§3).
+- Ετήσια πορεία: `annualPurchasesFilterProvider` (plain Notifier, 4 nullable ids, ΜΟΝΟ μνήμης — καμία persistence) + `annualPurchasesSeriesProvider` (`autoDispose.family` ανά `AnnualPurchasesQuery{from,to,supplierId,categoryId,subCategoryId,itemGroupId}` → `toMonthlySeries` 12 σημείων in-provider) → repo passthrough → `PurchaseTotalsDao.watchMonthlyPurchases` (§3). Dropdowns: `annualSubCategoryOptionsProvider`/`annualItemGroupOptionsProvider` (`family` με nullable parent — «όλα» όταν ο γονέας δεν έχει επιλεγεί) + `supplierSearchProvider`.
 - **Κρίσιμο**: άθροιση στο SQL · totals/τιμές καθαρά (μετά έκπτωση §3) · `formatCents` SPoT προβολή.
 
 **Καταστάσεις κάρτας**
-- `loading` → skeleton (όχι κενή κάρτα) · `data` κενό → `noPricesForPeriod` (SPoT) · `error` → `loadDataFailed` + «Επανάληψη» (`ref.invalidate` του family instance).
+- `loading` → skeleton (όχι κενή κάρτα) · `data` κενό → `noPricesForPeriod` (SPoT)· ετήσια πορεία κενή → `annualPurchasesEmpty` (όχι επίπεδη γραμμή στο 0) · `error` → `loadDataFailed` + «Επανάληψη» (`ref.invalidate` του family instance, hasError-priority).
 
 **Προβλέψεις/παγίδες που αποφεύγουμε ρητά**
 - Jank: τοπικό `Consumer` ανά κάρτα (όχι rebuild σελίδας σε αλλαγή φίλτρου — §2.1Perf).
 - Πλήθος φετών: top-N + «Λοιπά» (όρια SPoT: pieMaxSlices — suppliers/κατηγορίες/υποκατηγορίες/τμήματα top 8+Λοιπά, είδη top 10+Λοιπά)· χρώματα από `ColorScheme` palette (dark-safe, §1.5).
-- Στενό container → fallback πίνακας (όχι overflow/μικροσκοπική πίτα — §1.4 + §4).
+- Στενό container → fallback πίνακας (όχι overflow/μικροσκοπική πίτα — §1.4 + §4). Εξαίρεση: η ετήσια πορεία ΔΕΝ πέφτει σε πίνακα — κρατά σταθερό διάστημα μηνών και σκρολάρει οριζόντια (ίδια δεδομένα σε κάθε συσκευή).
 - Custom range: from≤to + SPoT όρια (`datePickerFirstYear/LastYear`)· άδειο/άκυρο → empty msg, όχι crash.
 
 ---
@@ -412,6 +435,14 @@ presentation/settings/
   (fire-once) · `onChanged` (μόνο πληκτρολόγηση, όχι programmatic).
 - **Κλειδώματα (§2.2/§2.4)**: επιλεγμένος προμηθευτής/μονάδα → locked banner
   + «Αλλαγή» (reuse `AppStrings.changeItem`)· καθαρισμός φόρμας ξεκλειδώνει.
+- **Εξωτερικό καθάρισμα κειμένου (reset epoch)**: το widget κρατά δικό του
+  `TextEditingController` και ΔΕΝ δέχεται εξωτερικό `text` — καθαρίζει μόνο
+  όταν αλλάξει το `key` του (νέο State). Όποιος θέλει «καθαρισμός όλων των
+  πεδίων» (π.χ. «Καθαρισμός φίλτρων» στην ετήσια πορεία) κρατά epoch στο
+  State ΤΟΥ γονέα, αυξητό ΜΟΝΟ σε μετάβαση state μη-άδειο → άδειο, και το
+  βάζει σε όλα τα keys. Επιμέρους αλλαγές γονέα → epoch σταθερό (τα παιδικά
+  keys αλλάζουν μόνο με το id του γονέα), άρα το κείμενο του ίδιου πεδίου
+  δεν χάνεται.
 
 ---
 
@@ -464,6 +495,8 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 - **`normalizedName`** (Category & SubCategory & ItemGroup & Item & Supplier): καθαρή `GreekTextNormalizer.normalize(name)` (lowercase + αφαίρεση τόνων + ς→σ) που υπολογίζεται στο Dart κατά insert/update — όχι DB-generated column, ελεγχόμενο/testable, ίδιο μοτίβο με το `lineTotalCents`. Η αναζήτηση ειδών/προμηθευτών γίνεται πάντα με `WHERE normalizedName LIKE '%' || :normalizedQuery || '%'` (§2.0.4). Κατηγορία/Υποκατηγορία/Τμήμα επιλέγονται από μικρές ήδη-φορτωμένες λίστες (SearchableDropdownField §2.4) — φιλτράρισμα in-memory πάνω στο stream, χωρίς DB query. Ο ίδιος `normalizedName` χρησιμοποιείται και στον global duplicate-check του §2.2 (exact match, όχι LIKE) — μία μόνο υλοποίηση normalization, καμία διπλή λογική.
 - **`UNIQUE` στο `normalizedName`** (global constraint σε Category/SubCategory/ItemGroup/Item/Supplier): η απαγόρευση διπλότυπων ονομάτων εγγυάται σε επίπεδο βάσης μέσω exact-match στο `normalizedName` (πεζά/άτονα/ς→σ, §2.2). Δεν επαρκεί `UNIQUE` στο raw `name`, γιατί το SQLite string match δεν είναι case/tone-insensitive («Γάλα»≠«γάλα» ως strings).
 - Σημ.: τα `UNIQUE` σε `normalizedName` δημιουργούν αυτόματα δικό τους index — **δεν** προστίθενται ξεχωριστά indexes σ' αυτά τα columns. Ρητά indexes βάσει σχήματος (v5): `ReceiptLine.itemId` (στατιστικά) + `ReceiptLine.receiptId` (λίστα γραμμών/CASCADE) + `Receipt.date` (period queries) + `Receipt.supplierId` (joins/GROUP BY). Ως εκ τούτου δεν χρησιμοποιείται `@TableIndex` σε κατάλογο/προμηθευτές. Το substring `LIKE '%...%'` του §3 παραμένει full scan στο SQLite χωρίς FTS5 — αμελητέο για τον όγκο δεδομένων προσωπικής χρήσης.
+- **`PurchaseTotalsDao`** (read-only, analytics — §2.1): μηνιαία αθροίσματα `SUM(line_total_cents) GROUP BY month` με joins receipts → receipt_lines → items → item_groups → sub_categories (φίλτρα supplier/category/subCategory/itemGroup, `null` = όλα). Επιστρέφει **σπάνια** λίστα (μόνο μήνες με κίνηση)· το γέμισμα σε 12 σημεία γίνεται στο domain (`toMonthlySeries`), όχι σε SQL. `readsFrom` = όλοι οι πίνακες του join (live watch μετά από save/αλλαγή καταλόγου).
+  - **Κρίσιμο (Drift 2.35)**: τα `DateTime` αποθηκεύονται ως unix seconds → το `strftime('%m', r.date, 'unixepoch', 'localtime')` χρειάζεται **και** τα δύο modifiers (χωρίς αυτά: 1970 ή μετατόπιση σε όρια DST/ζώνης).
 - **Κανόνας migration** (επαληθευμένος στην πράξη): κάθε bump = version step + test (tripwire) — ποτέ wipe, ποτέ επανεγκατάσταση. Σημ.: παλιά backups απορρίπτονται (strict validation) — fresh export μετά το update.
 
 ---
@@ -523,13 +556,14 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 5. **BackupService + UI** (Βήμα 5): Export = snapshot `VACUUM INTO` temp + `saveFile` bytes (§2.3) · Restore = validate (magic + πίνακες, read-only sqlite3 probe) → **confirm → auto-backup** → `closeSafely()` (idempotent, §2.3) → replace → **restart providers** (`ref.invalidate(appDatabaseProvider)` + reset φορμών, §2.3).
 6. **Housekeeping** (Βήμα 6): splits >500 γρ. (κανόνας 7) · oldsessions.md update (1 κεφάλαιο) · backups recap · `flutter analyze` + full tests.
 
-### Φάση 5 — Κεντρική Σελίδα (5 πίτες 3D-εφέ + πορεία + στατιστικά)
+### Φάση 5 — Κεντρική Σελίδα (5 πίτες 3D-εφέ + 2 γραμμές + στατιστικά)
 1. DAO aggregations (`SUM(lineTotalCents) GROUP BY` + TOP 10, §3) → repos (error-mapping) → 5 stream families (auto-refresh).
 2. 5 pie cards (supplier/category/subCategory/itemGroup/top-10) με per-chart περίοδο (Η/Ε/Μ/Ε/προσαρμοσμένο, default Μήνας) + custom 3D-εφέ painter (0 νέα packages) + labels δεξιά + auto-size (`LayoutBuilder`) + fallback πίνακα σε στενά (§1.4).
 3. «Προσαρμογή Οθόνης» τελευταία γραμμή (ορατότητα/περίοδος/σειρά ανά γράφημα, persisted SharedPreferences, defaults 6-ορατά/Μήνας/1-2-3-4-5-6).
 4. Unit tests (aggregations, config controller, validators ορίων) + widget tests (states/responsive 3 μεγέθη/dark/semantics)· 0 golden tests (brittle cross-platform).
 5. 6η κάρτα «Πορεία τιμής» (γραμμή §2.1): `ReceiptLineDao.watchItemHistory` + repo passthrough + `itemTrendProvider` (autoDispose family, split μονάδας + cap) + `selectedTrendItemProvider` (persisted) + custom line painter (0 packages) + Προσαρμογή (6η γραμμή αυτόματα).
 6. Ενότητα «Στατιστικά» (§2.3): καρτέλα είδους + export Excel/PDF (deps `excel`/`pdf` + Noto fonts, `BackupFilePicker` reuse, tag `stats`).
+7. 7η κάρτα «Ετήσια πορεία αγορών ανά μήνα» (§2.1): `PurchaseTotalsDao.watchMonthlyPurchases` (νέο read-only analytics DAO, `strftime` localtime — §3) + repo passthrough + `annualPurchasesSeriesProvider` (autoDispose family, 12 σημεία via `toMonthlySeries`) + `annualPurchasesFilterProvider` (4 ids, μόνο μνήμης) + φίλτρα αλυσίδας (`annualSubCategoryOptionsProvider`/`annualItemGroupOptionsProvider` με nullable parent) + custom line painter με smooth κάμψη/3D/οριζόντιο scroll (0 packages, χωρίς fallback πίνακα) + reset epoch στα keys των dropdowns + Προσαρμογή (7η γραμμή αυτόματα).
 
 ### Φάση 6 — Στίλβωση & Επεκτάσεις
 1. Πλήρης έλεγχος responsive/overflow σε real συσκευές/μεγέθη.

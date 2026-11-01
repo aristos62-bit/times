@@ -55,8 +55,10 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   /// Διαβάζει τη ρύθμιση γραφημάτων ΣΥΓΧΡΟΝΩΣ (memory-read, pattern
   /// `readThemeMode`): κενό → defaults · corrupt → defaults στην οικεία
   /// entry. 28-09-2026 (6η κάρτα πορείας): key `itemTrend` — παλιό 5-key
-  /// JSON (χωρίς `itemTrend`) → default entry (order 5, τελευταία — κανένα
-  /// shift, σε αντίθεση με τη migration 4→5 που έβαζε τη νέα πίτα στη μέση).
+  /// JSON (χωρίς `itemTrend`) → default entry. 31-10-2026 (7η κάρτα
+  /// «Ετήσια πορεία αγορών ανά μήνα»): key `annualPurchases` — κάθε παλιό
+  /// JSON (6 ή 5 keys) → migration που τοποθετεί τη νέα κάρτα ΑΜΕΣΩΣ ΠΑΝΩ
+  /// από την «Πορεία τιμής» (απόφαση ΣΤ), με shift των αποκάτω.
   @override
   HomeChartConfig readHomeChartConfig() {
     final raw = _prefs.getString(AppConstants.homeChartConfigKey);
@@ -68,14 +70,15 @@ final class SettingsRepositoryImpl implements SettingsRepository {
         AppLogger.error(LogTag.ui, 'Ρύθμιση γραφημάτων άκυρη — χρήση defaults');
         return HomeChartConfig.defaults();
       }
-      final migrated = _migrateOrders(decoded);
+      final migrated = _migrateAnnualPurchases(_migrateOrders(decoded));
       return HomeChartConfig(
         supplier: _entryFromJson(migrated['supplier'], 0),
         category: _entryFromJson(migrated['category'], 1),
         subCategory: _entryFromJson(migrated['subCategory'], 2),
         itemGroup: _entryFromJson(migrated['itemGroup'], 3),
         topItems: _entryFromJson(migrated['topItems'], 4),
-        itemTrend: _entryFromJson(migrated['itemTrend'], 5),
+        annualPurchases: _entryFromJson(migrated['annualPurchases'], 5),
+        itemTrend: _entryFromJson(migrated['itemTrend'], 6),
       );
     } catch (e, s) {
       // Κατεστραμμένο JSON — σιωπηλό reset ΜΟΝΟ για τον χρήστη· στο log
@@ -112,6 +115,47 @@ final class SettingsRepositoryImpl implements SettingsRepository {
     return migrated;
   }
 
+  /// Migration 6→7 (31-10-2026 · 7η κάρτα «Ετήσια πορεία αγορών ανά μήνα»):
+  /// αν λείπει το key `annualPurchases`, η νέα κάρτα μπαίνει στο `order` της
+  /// «Πορείας τιμής» (απόφαση ΣΤ — αμέσως πάνω της) και ΟΛΕΣ οι entries με
+  /// `order >= insertAt` ανεβαίνουν +1 (κανένα διπλό order).
+  ///
+  /// Το `insertAt` υπολογίζεται ΔΥΝΑΜΙΚΑ: `order` του `itemTrend` αν υπάρχει,
+  /// αλλιώς `max(order) + 1` — ΠΟΤΕ σταθερό 5, γιατί το `_migrateOrders` (4→5)
+  /// έχει ήδη τρέξει και τα legacy configs έχουν μετατοπισμένα orders.
+  /// Idempotent: νέο format (με `annualPurchases`) → επιστρέφεται άθικτο.
+  static Map<String, dynamic> _migrateAnnualPurchases(
+    Map<String, dynamic> decoded,
+  ) {
+    if (decoded.containsKey('annualPurchases')) return decoded;
+    final migrated = Map<String, dynamic>.of(decoded);
+    var maxOrder = -1;
+    for (final entry in migrated.values) {
+      if (entry is Map) {
+        final order = entry['order'];
+        if (order is int && order > maxOrder) maxOrder = order;
+      }
+    }
+    final trend = migrated['itemTrend'];
+    final trendOrder = trend is Map ? trend['order'] : null;
+    final insertAt = trendOrder is int ? trendOrder : maxOrder + 1;
+    for (final key in migrated.keys.toList()) {
+      final entry = migrated[key];
+      if (entry is! Map) continue;
+      final order = entry['order'];
+      if (order is int && order >= insertAt) {
+        migrated[key] =
+            Map<String, dynamic>.from(entry)..['order'] = order + 1;
+      }
+    }
+    migrated['annualPurchases'] = <String, dynamic>{
+      'visible': true,
+      'order': insertAt,
+      'period': PeriodType.year.name,
+    };
+    return migrated;
+  }
+
   /// Αποθηκεύει τη ρύθμιση γραφημάτων (JSON στον SPoT key).
   @override
   Future<void> saveHomeChartConfig(HomeChartConfig config) async {
@@ -124,6 +168,7 @@ final class SettingsRepositoryImpl implements SettingsRepository {
         'itemGroup': _entryToJson(config.itemGroup),
         'topItems': _entryToJson(config.topItems),
         'itemTrend': _entryToJson(config.itemTrend),
+        'annualPurchases': _entryToJson(config.annualPurchases),
       }),
     );
   }

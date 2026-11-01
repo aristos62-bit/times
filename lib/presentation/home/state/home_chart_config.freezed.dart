@@ -291,7 +291,7 @@ as DateTime?,
 /// @nodoc
 mixin _$HomeChartConfig {
 
- ChartEntry get supplier; ChartEntry get category; ChartEntry get subCategory; ChartEntry get itemGroup; ChartEntry get topItems; ChartEntry get itemTrend;
+ ChartEntry get supplier; ChartEntry get category; ChartEntry get subCategory; ChartEntry get itemGroup; ChartEntry get topItems; ChartEntry get itemTrend; ChartEntry get annualPurchases;
 /// Create a copy of HomeChartConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +303,20 @@ $HomeChartConfigCopyWith<HomeChartConfig> get copyWith => _$HomeChartConfigCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as HomeChartConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeChartConfig&&(identical(other.supplier, _this.supplier) || other.supplier == _this.supplier)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subCategory, _this.subCategory) || other.subCategory == _this.subCategory)&&(identical(other.itemGroup, _this.itemGroup) || other.itemGroup == _this.itemGroup)&&(identical(other.topItems, _this.topItems) || other.topItems == _this.topItems)&&(identical(other.itemTrend, _this.itemTrend) || other.itemTrend == _this.itemTrend));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeChartConfig&&(identical(other.supplier, _this.supplier) || other.supplier == _this.supplier)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subCategory, _this.subCategory) || other.subCategory == _this.subCategory)&&(identical(other.itemGroup, _this.itemGroup) || other.itemGroup == _this.itemGroup)&&(identical(other.topItems, _this.topItems) || other.topItems == _this.topItems)&&(identical(other.itemTrend, _this.itemTrend) || other.itemTrend == _this.itemTrend)&&(identical(other.annualPurchases, _this.annualPurchases) || other.annualPurchases == _this.annualPurchases));
 }
 
 
 @override
 int get hashCode {
   final _this = this as HomeChartConfig;
-  return Object.hash(runtimeType,_this.supplier,_this.category,_this.subCategory,_this.itemGroup,_this.topItems,_this.itemTrend);
+  return Object.hash(runtimeType,_this.supplier,_this.category,_this.subCategory,_this.itemGroup,_this.topItems,_this.itemTrend,_this.annualPurchases);
 }
 
 @override
 String toString() {
   final _this = this as HomeChartConfig;
-  return 'HomeChartConfig(supplier: ${_this.supplier}, category: ${_this.category}, subCategory: ${_this.subCategory}, itemGroup: ${_this.itemGroup}, topItems: ${_this.topItems}, itemTrend: ${_this.itemTrend})';
+  return 'HomeChartConfig(supplier: ${_this.supplier}, category: ${_this.category}, subCategory: ${_this.subCategory}, itemGroup: ${_this.itemGroup}, topItems: ${_this.topItems}, itemTrend: ${_this.itemTrend}, annualPurchases: ${_this.annualPurchases})';
 }
 
 
@@ -327,11 +327,11 @@ abstract mixin class $HomeChartConfigCopyWith<$Res>  {
   factory $HomeChartConfigCopyWith(HomeChartConfig value, $Res Function(HomeChartConfig) _then) = _$HomeChartConfigCopyWithImpl;
 @useResult
 $Res call({
- ChartEntry supplier, ChartEntry category, ChartEntry subCategory, ChartEntry itemGroup, ChartEntry topItems, ChartEntry itemTrend
+ ChartEntry supplier, ChartEntry category, ChartEntry subCategory, ChartEntry itemGroup, ChartEntry topItems, ChartEntry itemTrend, ChartEntry annualPurchases
 });
 
 
-$ChartEntryCopyWith<$Res> get supplier;$ChartEntryCopyWith<$Res> get category;$ChartEntryCopyWith<$Res> get subCategory;$ChartEntryCopyWith<$Res> get itemGroup;$ChartEntryCopyWith<$Res> get topItems;$ChartEntryCopyWith<$Res> get itemTrend;
+$ChartEntryCopyWith<$Res> get supplier;$ChartEntryCopyWith<$Res> get category;$ChartEntryCopyWith<$Res> get subCategory;$ChartEntryCopyWith<$Res> get itemGroup;$ChartEntryCopyWith<$Res> get topItems;$ChartEntryCopyWith<$Res> get itemTrend;$ChartEntryCopyWith<$Res> get annualPurchases;
 
 }
 /// @nodoc
@@ -344,7 +344,7 @@ class _$HomeChartConfigCopyWithImpl<$Res>
 
 /// Create a copy of HomeChartConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? supplier = null,Object? category = null,Object? subCategory = null,Object? itemGroup = null,Object? topItems = null,Object? itemTrend = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? supplier = null,Object? category = null,Object? subCategory = null,Object? itemGroup = null,Object? topItems = null,Object? itemTrend = null,Object? annualPurchases = null,}) {
   return _then(HomeChartConfig(
 supplier: null == supplier ? _self.supplier : supplier // ignore: cast_nullable_to_non_nullable
 as ChartEntry,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -352,6 +352,7 @@ as ChartEntry,subCategory: null == subCategory ? _self.subCategory : subCategory
 as ChartEntry,itemGroup: null == itemGroup ? _self.itemGroup : itemGroup // ignore: cast_nullable_to_non_nullable
 as ChartEntry,topItems: null == topItems ? _self.topItems : topItems // ignore: cast_nullable_to_non_nullable
 as ChartEntry,itemTrend: null == itemTrend ? _self.itemTrend : itemTrend // ignore: cast_nullable_to_non_nullable
+as ChartEntry,annualPurchases: null == annualPurchases ? _self.annualPurchases : annualPurchases // ignore: cast_nullable_to_non_nullable
 as ChartEntry,
   ));
 }
@@ -408,6 +409,15 @@ $ChartEntryCopyWith<$Res> get itemTrend {
   
   return $ChartEntryCopyWith<$Res>(_self.itemTrend, (value) {
     return _then(_self.copyWith(itemTrend: value));
+  });
+}/// Create a copy of HomeChartConfig
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ChartEntryCopyWith<$Res> get annualPurchases {
+  
+  return $ChartEntryCopyWith<$Res>(_self.annualPurchases, (value) {
+    return _then(_self.copyWith(annualPurchases: value));
   });
 }
 }
@@ -491,10 +501,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend,  ChartEntry annualPurchases)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeChartConfig() when $default != null:
-return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend);case _:
+return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend,_that.annualPurchases);case _:
   return orElse();
 
 }
@@ -512,10 +522,10 @@ return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend,  ChartEntry annualPurchases)  $default,) {final _that = this;
 switch (_that) {
 case _HomeChartConfig():
-return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend);case _:
+return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend,_that.annualPurchases);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -532,10 +542,10 @@ return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ChartEntry supplier,  ChartEntry category,  ChartEntry subCategory,  ChartEntry itemGroup,  ChartEntry topItems,  ChartEntry itemTrend,  ChartEntry annualPurchases)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeChartConfig() when $default != null:
-return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend);case _:
+return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,_that.topItems,_that.itemTrend,_that.annualPurchases);case _:
   return null;
 
 }
@@ -547,7 +557,7 @@ return $default(_that.supplier,_that.category,_that.subCategory,_that.itemGroup,
 
 
 class _HomeChartConfig implements HomeChartConfig {
-  const _HomeChartConfig({required this.supplier, required this.category, required this.subCategory, required this.itemGroup, required this.topItems, required this.itemTrend});
+  const _HomeChartConfig({required this.supplier, required this.category, required this.subCategory, required this.itemGroup, required this.topItems, required this.itemTrend, required this.annualPurchases});
   
 
 @override final  ChartEntry supplier;
@@ -556,6 +566,7 @@ class _HomeChartConfig implements HomeChartConfig {
 @override final  ChartEntry itemGroup;
 @override final  ChartEntry topItems;
 @override final  ChartEntry itemTrend;
+@override final  ChartEntry annualPurchases;
 
 /// Create a copy of HomeChartConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -567,18 +578,18 @@ _$HomeChartConfigCopyWith<_HomeChartConfig> get copyWith => __$HomeChartConfigCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeChartConfig&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.category, category) || other.category == category)&&(identical(other.subCategory, subCategory) || other.subCategory == subCategory)&&(identical(other.itemGroup, itemGroup) || other.itemGroup == itemGroup)&&(identical(other.topItems, topItems) || other.topItems == topItems)&&(identical(other.itemTrend, itemTrend) || other.itemTrend == itemTrend));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeChartConfig&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.category, category) || other.category == category)&&(identical(other.subCategory, subCategory) || other.subCategory == subCategory)&&(identical(other.itemGroup, itemGroup) || other.itemGroup == itemGroup)&&(identical(other.topItems, topItems) || other.topItems == topItems)&&(identical(other.itemTrend, itemTrend) || other.itemTrend == itemTrend)&&(identical(other.annualPurchases, annualPurchases) || other.annualPurchases == annualPurchases));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,supplier,category,subCategory,itemGroup,topItems,itemTrend);
+    return Object.hash(runtimeType,supplier,category,subCategory,itemGroup,topItems,itemTrend,annualPurchases);
 }
 
 @override
 String toString() {
-    return 'HomeChartConfig(supplier: $supplier, category: $category, subCategory: $subCategory, itemGroup: $itemGroup, topItems: $topItems, itemTrend: $itemTrend)';
+    return 'HomeChartConfig(supplier: $supplier, category: $category, subCategory: $subCategory, itemGroup: $itemGroup, topItems: $topItems, itemTrend: $itemTrend, annualPurchases: $annualPurchases)';
 }
 
 
@@ -589,11 +600,11 @@ abstract mixin class _$HomeChartConfigCopyWith<$Res> implements $HomeChartConfig
   factory _$HomeChartConfigCopyWith(_HomeChartConfig value, $Res Function(_HomeChartConfig) _then) = __$HomeChartConfigCopyWithImpl;
 @override @useResult
 $Res call({
- ChartEntry supplier, ChartEntry category, ChartEntry subCategory, ChartEntry itemGroup, ChartEntry topItems, ChartEntry itemTrend
+ ChartEntry supplier, ChartEntry category, ChartEntry subCategory, ChartEntry itemGroup, ChartEntry topItems, ChartEntry itemTrend, ChartEntry annualPurchases
 });
 
 
-@override $ChartEntryCopyWith<$Res> get supplier;@override $ChartEntryCopyWith<$Res> get category;@override $ChartEntryCopyWith<$Res> get subCategory;@override $ChartEntryCopyWith<$Res> get itemGroup;@override $ChartEntryCopyWith<$Res> get topItems;@override $ChartEntryCopyWith<$Res> get itemTrend;
+@override $ChartEntryCopyWith<$Res> get supplier;@override $ChartEntryCopyWith<$Res> get category;@override $ChartEntryCopyWith<$Res> get subCategory;@override $ChartEntryCopyWith<$Res> get itemGroup;@override $ChartEntryCopyWith<$Res> get topItems;@override $ChartEntryCopyWith<$Res> get itemTrend;@override $ChartEntryCopyWith<$Res> get annualPurchases;
 
 }
 /// @nodoc
@@ -606,7 +617,7 @@ class __$HomeChartConfigCopyWithImpl<$Res>
 
 /// Create a copy of HomeChartConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? supplier = null,Object? category = null,Object? subCategory = null,Object? itemGroup = null,Object? topItems = null,Object? itemTrend = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? supplier = null,Object? category = null,Object? subCategory = null,Object? itemGroup = null,Object? topItems = null,Object? itemTrend = null,Object? annualPurchases = null,}) {
   return _then(_HomeChartConfig(
 supplier: null == supplier ? _self.supplier : supplier // ignore: cast_nullable_to_non_nullable
 as ChartEntry,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
@@ -614,6 +625,7 @@ as ChartEntry,subCategory: null == subCategory ? _self.subCategory : subCategory
 as ChartEntry,itemGroup: null == itemGroup ? _self.itemGroup : itemGroup // ignore: cast_nullable_to_non_nullable
 as ChartEntry,topItems: null == topItems ? _self.topItems : topItems // ignore: cast_nullable_to_non_nullable
 as ChartEntry,itemTrend: null == itemTrend ? _self.itemTrend : itemTrend // ignore: cast_nullable_to_non_nullable
+as ChartEntry,annualPurchases: null == annualPurchases ? _self.annualPurchases : annualPurchases // ignore: cast_nullable_to_non_nullable
 as ChartEntry,
   ));
 }
@@ -671,6 +683,15 @@ $ChartEntryCopyWith<$Res> get itemTrend {
   
   return $ChartEntryCopyWith<$Res>(_self.itemTrend, (value) {
     return _then(_self.copyWith(itemTrend: value));
+  });
+}/// Create a copy of HomeChartConfig
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ChartEntryCopyWith<$Res> get annualPurchases {
+  
+  return $ChartEntryCopyWith<$Res>(_self.annualPurchases, (value) {
+    return _then(_self.copyWith(annualPurchases: value));
   });
 }
 }

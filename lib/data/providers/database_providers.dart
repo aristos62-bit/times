@@ -18,6 +18,7 @@ import '../local/app_database.dart';
 import '../local/daos/category_dao.dart';
 import '../local/daos/item_dao.dart';
 import '../local/daos/item_group_dao.dart';
+import '../local/daos/purchase_totals_dao.dart';
 import '../local/daos/receipt_dao.dart';
 import '../local/daos/receipt_line_dao.dart';
 import '../local/daos/sub_category_dao.dart';
@@ -79,11 +80,20 @@ final supplierRepositoryProvider = Provider<SupplierRepository>(
   (ref) => SupplierRepositoryImpl(SupplierDao(ref.watch(appDatabaseProvider))),
 );
 
+/// Singleton `PurchaseTotalsDao` — read-only μηνιαία αθροίσματα αγορών
+/// (§2.1 · 31-10-2026, 7ο γράφημα). Κατασκευάζεται εδώ (όχι getter στο
+/// `AppDatabase`): όλα τα DAOs του δέντρου DI ζουν σε αυτό το αρχείο.
+final purchaseTotalsDaoProvider = Provider<PurchaseTotalsDao>(
+  (ref) => PurchaseTotalsDao(ref.watch(appDatabaseProvider)),
+);
+
 /// Singleton `ReceiptRepository` — χρειάζεται 2 DAOs (κεφαλίδα + γραμμές),
-/// ακριβώς όπως το `ReceiptRepositoryImpl` (DESIGN §4).
+/// ακριβώς όπως το `ReceiptRepositoryImpl` (DESIGN §4). Ο 3ος
+/// (`PurchaseTotalsDao`) είναι προαιρετικός και τροφοδοτεί μόνο το 7ο γράφημα.
 final receiptRepositoryProvider = Provider<ReceiptRepository>(
   (ref) => ReceiptRepositoryImpl(
     ReceiptDao(ref.watch(appDatabaseProvider)),
     ReceiptLineDao(ref.watch(appDatabaseProvider)),
+    ref.watch(purchaseTotalsDaoProvider),
   ),
 );

@@ -189,6 +189,39 @@ abstract final class AppConstants {
   // (ορατότητα/περίοδος/σειρά ανά γράφημα, §2.1 · pattern themeModeKey).
   static const String homeChartConfigKey = 'home_chart_config';
 
+  // ─── Ετήσια πορεία αγορών (§2.1 · 31-10-2026 — 7ο γράφημα) ────────────────
+  // Μήνες ενός έτους: ΣΤΑΘΕΡΟ πλήθος σημείων του γραφήματος (όχι ημερολόγιο —
+  // η ημερολογιακή αριθμητική μένει στο `dates.dart`/`resolvePeriodRange`).
+  static const int monthsPerYear = 12;
+
+  // Ύψος γραφήματος ετήσιας πορείας (συμμετρικό του `trendChartHeight`).
+  static const double annualPurchasesChartHeight = 260.0;
+
+  // Ελάχιστο πλάτος ανά μήνα (κέντρο → κέντρο). Πάνω από αυτό το γράφημα
+  // ΔΕΝ συμπιέζει τα σημεία: το περιεχόμενο απλώνεται και σκρολάρει
+  // οριζόντια μέσα στην κάρτα (01-11-2026 — καθαρή ανάγνωση δεδομένων).
+  static const double annualPurchasesMonthSpacing = 96.0;
+
+  // Ελάχιστο κενό ανάμεσα σε δύο διαδοχικές ΟΡΙΖΟΝΤΙΕΣ ετικέτες ποσού.
+  // Το διάστημα των σημείων = max(monthSpacing, πλάτος μεγαλύτερης ετικέτας
+  // + κενό) → καμία επικάλυψη, άρα ΠΟΤΕ κάθετες ετικέτες.
+  static const double annualPurchasesLabelMinGap = 8.0;
+
+  // Βάθος 3D «πλάκας» (px): η καμπύλη ζωγραφίζεται και μετατοπισμένη προς
+  // τα κάτω με σκουρότερη απόχρωση → πάχος/ribbon (custom painter, 0 packages
+  // — pattern `Pie3dPainter`).
+  static const double annualPurchases3dDepth = 8.0;
+
+  // Συντελεστής σκουρότητας (HSL lightness − amount) για πλάκα/dots 3D.
+  static const double annualPurchases3dDarkenAmount = 0.22;
+
+  // Διαφάνεια γεμίσματος κάτω από την καμπύλη (gradient → transparent).
+  static const double annualPurchasesAreaOpacity = 0.22;
+
+  // Οριζόντιο περιθώριο σχεδίασης εκατέρωθεν: τα πρώτο/τελευταίο σημείο και
+  // οι ετικέτες τους (μήνας/ποσό) δεν κόβονται στις άκρες του canvas.
+  static const double annualPurchasesPlotInset = 12.0;
+
   // ─── Item trend (§2.1 · 28-09-2026) ──────────────────────────────────────
   // Ύψος γραφήματος πορείας τιμής (συμμετρικό του `pieChartHeight`).
   static const double trendChartHeight = 220.0;

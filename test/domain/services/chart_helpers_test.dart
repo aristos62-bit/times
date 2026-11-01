@@ -290,4 +290,42 @@ void main() {
       expect(sum, qtys.reduce((a, b) => a + b));
     });
   });
+
+  // ─── Ετήσια πορεία αγορών (§2.1 · 31-10-2026 — 7ο γράφημα) ───────────────
+  group('toMonthlySeries', () {
+    test('κενό map → 12 σημεία στο 0 (πάντα 12, απόφαση Α)', () {
+      final series = toMonthlySeries(const {});
+      expect(series, hasLength(12));
+      expect([for (final p in series) p.month], [for (var m = 1; m <= 12; m++) m]);
+      expect(series.every((p) => p.totalCents == 0), isTrue);
+    });
+
+    test('σπάνια δεδομένα → γεμίζει τους υπόλοιπους μήνες με 0', () {
+      final series = toMonthlySeries(const {3: 1200, 12: 500});
+      expect(series[2], (month: 3, totalCents: 1200));
+      expect(series[11], (month: 12, totalCents: 500));
+      expect(series[0], (month: 1, totalCents: 0));
+      expect(series[11].month, 12);
+    });
+
+    test('άγνωστα κλειδιά (0, 13) αγνοούνται (defensive)', () {
+      final series = toMonthlySeries(const {0: 999, 13: 888, 6: 7});
+      expect(series.length, 12);
+      expect(annualTotalCents(series), 7);
+    });
+  });
+
+  group('hasAnyPurchase / annualTotalCents', () {
+    test('όλα μηδέν → false · ένα θετικό → true', () {
+      final empty = toMonthlySeries(const {});
+      expect(hasAnyPurchase(empty), isFalse);
+      final one = toMonthlySeries(const {8: 1});
+      expect(hasAnyPurchase(one), isTrue);
+    });
+
+    test('άθροισμα έτους exact (int-only)', () {
+      final series = toMonthlySeries(const {1: 100, 2: 250, 12: 7});
+      expect(annualTotalCents(series), 357);
+    });
+  });
 }

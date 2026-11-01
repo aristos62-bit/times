@@ -196,13 +196,14 @@ void main() {
         subCategory: const ChartEntry(order: 4),
         itemGroup: const ChartEntry(order: 1, period: PeriodType.year),
         topItems: const ChartEntry(order: 3, visible: false),
-        itemTrend: const ChartEntry(order: 5, visible: false),
+        itemTrend: const ChartEntry(order: 6, visible: false),
+        annualPurchases: const ChartEntry(order: 5, period: PeriodType.year),
       );
       await repo.saveHomeChartConfig(config);
       expect(repo.readHomeChartConfig(), config);
     });
 
-    test('γράφει στον SPoT key με 6 keys (με `itemTrend`)', () async {
+    test('γράφει στον SPoT key με 7 keys (με `annualPurchases`)', () async {
       await newRepo().saveHomeChartConfig(HomeChartConfig.defaults());
       final stored = prefs.getString(AppConstants.homeChartConfigKey);
       expect(stored, isNotNull);
@@ -210,6 +211,7 @@ void main() {
       expect(stored, contains('subCategory'));
       expect(stored, contains('itemGroup'));
       expect(stored, contains('itemTrend'));
+      expect(stored, contains('annualPurchases'));
     });
 
     test('παλιό 5-key JSON (χωρίς itemTrend) → default entry θέση 5', () async {
@@ -224,10 +226,45 @@ void main() {
         }),
       );
       final config = newRepo().readHomeChartConfig();
-      // 6η κάρτα στο τέλος (Q6) — κανένα shift υπαρχουσών (σε αντίθεση 4→5).
-      expect(config.itemTrend, const ChartEntry(order: 5));
+      // Η νέα κάρτα μπαίνει ΠΑΝΩ από την «Πορεία τιμής» (απόφαση ΣΤ) — η
+      // «Πορεία τιμής» μετατοπίζεται στην 7η θέση (order 6).
+      expect(config.itemTrend, const ChartEntry(order: 6));
+      expect(config.annualPurchases, const ChartEntry(order: 5, period: PeriodType.year));
       expect(config.supplier.order, 0);
       expect(config.topItems.order, 4);
+    });
+
+    test(
+      'παλιό 6-key JSON (χωρίς annualPurchases) → insert πάνω από itemTrend',
+      () async {
+        await prefs.setString(
+          AppConstants.homeChartConfigKey,
+          jsonEncode({
+            'supplier': {'visible': true, 'order': 0, 'period': 'month'},
+            'category': {'visible': true, 'order': 1, 'period': 'month'},
+            'subCategory': {'visible': true, 'order': 2, 'period': 'month'},
+            'itemGroup': {'visible': true, 'order': 3, 'period': 'month'},
+            'topItems': {'visible': true, 'order': 4, 'period': 'month'},
+            'itemTrend': {'visible': false, 'order': 5, 'period': 'year'},
+          }),
+        );
+        final config = newRepo().readHomeChartConfig();
+        // Σταθερό 5 του itemTrend = θέση εισαγωγής (shift σε 6, καμία διπλή).
+        expect(config.annualPurchases,
+            const ChartEntry(order: 5, period: PeriodType.year));
+        expect(
+          config.itemTrend,
+          const ChartEntry(visible: false, order: 6, period: PeriodType.year),
+        );
+        expect(config.topItems.order, 4);
+      },
+    );
+
+    test('read είναι idempotent (7-key JSON → άθικτο)', () async {
+      final repo = newRepo();
+      await repo.saveHomeChartConfig(HomeChartConfig.defaults());
+      expect(repo.readHomeChartConfig(), HomeChartConfig.defaults());
+      expect(repo.readHomeChartConfig(), HomeChartConfig.defaults());
     });
 
     // ─── readTrendItemId/saveTrendItemId (§2.1 · 28-09-2026, Q5) ─────────────

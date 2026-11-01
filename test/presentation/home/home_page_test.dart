@@ -16,12 +16,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:times/core/constants/app_strings.dart';
 import 'package:times/core/theme/app_theme.dart';
 import 'package:times/data/models/chart_totals.dart';
+import 'package:times/data/providers/annual_purchases_providers.dart';
 import 'package:times/data/providers/settings_providers.dart';
 import 'package:times/data/providers/stream_providers.dart';
 import 'package:times/presentation/home/home_page.dart';
+import 'package:times/presentation/home/widgets/annual_purchases_chart.dart';
 import 'package:times/presentation/home/widgets/home_chart_card.dart';
 import 'package:times/presentation/home/widgets/pie_3d_chart.dart';
 import 'package:times/presentation/home/widgets/top_items_card.dart';
+
+/// 12 μήνες χωρίς αγορές — κενή κατάσταση της ετήσιας πορείας (απόφαση Β).
+const List<MonthlyPurchaseTotal> _emptyYear = [
+  (month: 1, totalCents: 0),
+  (month: 2, totalCents: 0),
+  (month: 3, totalCents: 0),
+  (month: 4, totalCents: 0),
+  (month: 5, totalCents: 0),
+  (month: 6, totalCents: 0),
+  (month: 7, totalCents: 0),
+  (month: 8, totalCents: 0),
+  (month: 9, totalCents: 0),
+  (month: 10, totalCents: 0),
+  (month: 11, totalCents: 0),
+  (month: 12, totalCents: 0),
+];
 
 void main() {
   late SharedPreferences prefs;
@@ -35,6 +53,7 @@ void main() {
   /// family: το `Stream.value` είναι single-subscription, 4 κάρτες).
   Widget wrap({
     List<ChartSlice> slices = const [],
+    List<MonthlyPurchaseTotal> annualSeries = _emptyYear,
     ThemeData? theme,
     Size size = const Size(800, 600),
     TextScaler textScaler = TextScaler.noScaling,
@@ -58,6 +77,10 @@ void main() {
         ),
         topItemsTotalsProvider.overrideWith(
           (ref, query) => Stream.value(slices),
+        ),
+        // 7ο γράφημα: 12 σημεία (κενό έτος by default — καμία DB).
+        annualPurchasesSeriesProvider.overrideWith(
+          (ref, query) => Stream.value(annualSeries),
         ),
       ],
       child: MaterialApp(
@@ -89,7 +112,7 @@ const Size tallSize = Size(800, 2500);
   }
 
   group('HomePage (Βήμα 5)', () {
-    testWidgets('AppBar «Τιμές» + 6 τίτλοι + Προσαρμογή', (tester) async {
+    testWidgets('AppBar «Τιμές» + 7 τίτλοι + Προσαρμογή', (tester) async {
       await pumpPage(tester, wrap(), tallSize);
       expect(find.byType(AppBar), findsOneWidget);
       expect(find.text(AppStrings.appTitle), findsOneWidget);
@@ -119,17 +142,26 @@ const Size tallSize = Size(800, 2500);
         findsOneWidget,
       );
       expect(
+        find.text(AppStrings.chartAnnualPurchasesTitle, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
         find.text(AppStrings.homeCustomizationTitle, skipOffstage: false),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('κενά streams → 5 empty msgs (noPricesForPeriod)', (tester) async {
+    testWidgets('κενά streams → 5 empty msgs + κενή ετήσια πορεία', (tester) async {
       await pumpPage(tester, wrap(), tallSize);
       expect(
         find.text(AppStrings.noPricesForPeriod, skipOffstage: false),
         findsNWidgets(5),
+      );
+      // 7ο γράφημα: δικό του μήνυμα κενού (όχι επίπεδη γραμμή στο 0).
+      expect(
+        find.text(AppStrings.annualPurchasesEmpty, skipOffstage: false),
+        findsOneWidget,
       );
       expect(find.byType(Pie3dChart), findsNothing);
       expect(tester.takeException(), isNull);
@@ -148,7 +180,7 @@ const Size tallSize = Size(800, 2500);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Προσαρμογή: expand → 6 γραμμές (με «Πορεία τιμής»)',
+    testWidgets('Προσαρμογή: expand → 7 γραμμές (με «Ετήσια πορεία»)',
         (tester) async {
       await pumpPage(tester, wrap(), tallSize);
       await tester.tap(
@@ -158,7 +190,7 @@ const Size tallSize = Size(800, 2500);
       // Μία γραμμή ανά γράφημα (switch ορατότητας το καθένα).
       expect(
         find.byType(SwitchListTile, skipOffstage: false),
-        findsNWidgets(6),
+        findsNWidgets(7),
       );
       // Το «Ανά τμήμα» εμφανίζεται 2 φορές: κάρτα + γραμμή προσαρμογής.
       expect(
@@ -178,6 +210,40 @@ const Size tallSize = Size(800, 2500);
       expect(
         find.text(AppStrings.chartItemTrendTitle, skipOffstage: false),
         findsNWidgets(2),
+      );
+      // Η «Ετήσια πορεία» επίσης 2 φορές (κάρτα + γραμμή προσαρμογής).
+      expect(
+        find.text(AppStrings.chartAnnualPurchasesTitle, skipOffstage: false),
+        findsNWidgets(2),
+      );
+      // Υπότιτλος ΣΤΑΘΕΡΟΥ έτους στη γραμμή προσαρμογής (χωρίς selector).
+      expect(
+        find.text(AppStrings.annualPurchasesPeriodSubtitle,
+            skipOffstage: false),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ετήσια δεδομένα → γράφημα + σύνολο έτους', (tester) async {
+      await pumpPage(
+        tester,
+        wrap(
+          annualSeries: [
+            for (var month = 1; month <= 12; month++)
+              (month: month, totalCents: month == 3 ? 1234 : 0),
+          ],
+        ),
+        tallSize,
+      );
+      expect(
+        find.byType(AnnualPurchasesChart, skipOffstage: false),
+        findsOneWidget,
+      );
+      // Σύνολο έτους (exact int → «12,34 €»).
+      expect(
+        find.text('12,34 €', skipOffstage: false),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });

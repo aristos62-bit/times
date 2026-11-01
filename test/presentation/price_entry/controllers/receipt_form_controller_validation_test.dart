@@ -331,6 +331,12 @@ class _SeededController extends ReceiptFormController {
 /// Repository που μετρά τις κλήσεις `insertReceiptWithLines` — αν το
 /// safety-net δεν απέρριπτε, θα καλούνταν (και θα έριχνε StateError).
 class _NeverInsertReceiptRepo implements ReceiptRepository {
+  @override
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  ) =>
+      throw UnimplementedError();
+
   int insertCalls = 0;
 
   @override

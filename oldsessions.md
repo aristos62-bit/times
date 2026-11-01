@@ -110,9 +110,12 @@
 | 90 | [Φίλτρο Η/Ε/Μ λίστας πρόσφατων](oldsessions/2026-10-01_recent_filter.md) | 01-10-2026 | Κλειστό | SegmentedButton (default ημέρα, όριο 20) · update in-place · 9+9+14 ✓ · analyze καθαρό · DESIGN §2.2 |
 | 91 | [Διαφοροποίηση ανοιχτών sections Ρυθμίσεων](oldsessions/2026-10-01_settings_tint.md) | 01-10-2026 | Κλειστό | Expanded `surfaceContainerHigh` ×6 · 0 νέα χρώματα · 14/14 ✓ · analyze καθαρό |
 | 92 | [DESIGN αυστηρά αρχιτεκτονική](oldsessions/2026-10-01_design_audit.md) | 01-10-2026 | Κλειστό | 9 διορθώσεις + αφαίρεση ιστορίας (−196/+140) · analyze καθαρό |
+| 93 | [7ο γράφημα «Ετήσια πορεία αγορών ανά μήνα» + 3D/scroll + reset fix](oldsessions/2026-10-31_annual_purchases.md) | 31-10-2026 | Κλειστό | `PurchaseTotalsDao` (read-only, strftime localtime) + provider/filter state/4 dropdowns + κάρτα/γράφημα 3D καμπύλης με οριζόντιο scroll (χωρίς fallback πίνακα) + reset epoch (bug 01-11) · **1638/1638** ✓ · analyze καθαρό · DESIGN §2.1/§2.4.1/§3/§4 |
 ---
 
 ## ΤΡΕΧΟΥΣΑ ΚΑΤΑΣΤΑΣΗ (ΣΥΝΟΨΗ)
+
+- **7ο γράφημα «Ετήσια πορεία αγορών ανά μήνα» + 3D/scroll + reset fix (01-11-2026) ΟΛΟΚΛΗΡΩΘΗΚΕ** (row #93): 12 σημεία τρέχοντος έτους + 4 φίλτρα χωρίς persistence + smooth 3D καμπύλη με ελαχ. διάστημα 96px & οριζόντιο scroll (οριζόντια ποσά, χωρίς πίνακα fallback) · reset epoch στα dropdowns (το «δεν καθαρίζει το γράφημα» ήταν λάθος report — test ροής real DB το επιβεβαιώνει) · full 1638/1638 ✓ · analyze καθαρό · DESIGN §2.1/§2.4.1/§3/§4 · backups `backups/2026-10-31_annual_purchases/`, `backups/2026-11-01_annual_chart_3d/`, `backups/2026-11-01_filter_reset/`, `backups/2026-11-01_docs/`.
 
 - **DESIGN αυστηρά αρχιτεκτονική (01-10-2026) ΟΛΟΚΛΗΡΩΘΗΚΕ** (row #92): 9 διορθώσεις + αφαίρεση ιστορίας −196/+140 · analyze καθαρό · backup `backups/2026-10-01_design_audit/`.
 

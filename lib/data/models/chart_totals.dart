@@ -262,3 +262,28 @@ enum PurchasesGroup { category, supplier, day, month }
 
 /// Ομάδα γραμμών: κλειδί προβολής + γραμμές (σειρά encounter).
 typedef PurchaseGroup = ({String key, List<PeriodPurchaseRow> rows});
+
+/// Σύνολο αγορών ενός ημερολογιακού μήνα (§2.1 · 31-10-2026 — 7ο γράφημα
+/// «Ετήσια πορεία αγορών ανά μήνα»).
+///
+/// Projection (όχι οντότητα): παράγεται από το `watchMonthlyPurchases` του
+/// `PurchaseTotalsDao` (`SUM` του αποθηκευμένου `lineTotalCents` — SPoT §3).
+/// `month` = 1..12 (τοπικός μήνας απόδειξης — `strftime` με `localtime`).
+/// Η ΣΠΑΝΙΑ λίστα της SQL (μόνο μήνες με κίνηση) συμπληρώνεται σε 12 σημεία
+/// από τον helper `toMonthlySeries` (domain), ποτέ από το UI.
+typedef MonthlyPurchaseTotal = ({int month, int totalCents});
+
+/// Παράμετρος-κλειδί του annual purchases stream family (§2.1 · 31-10-2026).
+///
+/// Plain record — value equality για το family cache (pattern `ChartQuery`).
+/// Τα 4 nullable ids είναι τα φίλτρα της κάρτας (`null` = «όλα» στο επίπεδο):
+/// supplier (orthogonal) + αλυσίδα καταλόγου category → subCategory →
+/// itemGroup. Τα όρια `[from, to)` τα δίνει ο `resolvePeriodRange(year)`.
+typedef AnnualPurchasesQuery = ({
+  DateTime from,
+  DateTime to,
+  int? supplierId,
+  int? categoryId,
+  int? subCategoryId,
+  int? itemGroupId,
+});

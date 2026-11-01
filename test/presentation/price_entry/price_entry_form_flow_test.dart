@@ -343,6 +343,12 @@ void main() {
 /// (Τοπικό αντίγραφο του idiom receipt_form_controller_test — τα test αρχεία
 /// είναι ανεξάρτητα, χωρίς κοινόχρηστα private helpers.)
 class _BlockingReceiptRepo implements ReceiptRepository {
+  @override
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  ) =>
+      throw UnimplementedError();
+
   _BlockingReceiptRepo(this.inner, this.gate);
 
   final ReceiptRepository inner;

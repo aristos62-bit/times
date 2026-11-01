@@ -77,8 +77,11 @@ class _ChartRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(homeChartConfigProvider.notifier);
-    // Υπότιτλος: περίοδος + (μόνο Top-10) μετρική (29-09-2026).
-    String subtitle = ChartPeriodSelector.labelOf(entry.period);
+    // Υπότιτλος: περίοδος + (μόνο Top-10) μετρική (29-09-2026) · για την
+    // ετήσια πορεία αγορών ΣΤΑΘΕΡΟ έτος (31-10-2026 — κανένας selector).
+    String subtitle = id == ChartId.annualPurchases
+        ? AppStrings.annualPurchasesPeriodSubtitle
+        : ChartPeriodSelector.labelOf(entry.period);
     if (id == ChartId.topItems) {
       final metric = ref.watch(topItemsMetricProvider);
       subtitle = '$subtitle · ${topItemsMetricLabel(metric)}';

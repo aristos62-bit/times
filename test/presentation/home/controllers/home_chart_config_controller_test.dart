@@ -97,13 +97,18 @@ void main() {
       expect(c.read(homeChartConfigProvider), before);
     });
 
-    test('itemTrend (6η κάρτα): visible/period/order', () {
+    test('annualPurchases (7η) + itemTrend (6η): visible/period/order', () {
       final c = container();
       final notifier = c.read(homeChartConfigProvider.notifier);
+      final initial = c.read(homeChartConfigProvider);
+      // 7ο γράφημα: default order 5 με σταθερό έτος · η πορεία τιμής πάει 6η.
       expect(
-        c.read(homeChartConfigProvider).itemTrend,
-        const ChartEntry(order: 5),
+        initial.annualPurchases,
+        const ChartEntry(order: 5, period: PeriodType.year),
       );
+      expect(initial.itemTrend, const ChartEntry(order: 6));
+      notifier.setVisible(ChartId.annualPurchases, false);
+      expect(c.read(homeChartConfigProvider).annualPurchases.visible, isFalse);
       notifier.setVisible(ChartId.itemTrend, false);
       expect(c.read(homeChartConfigProvider).itemTrend.visible, isFalse);
       notifier.setPeriod(ChartId.itemTrend, PeriodType.year);
@@ -111,15 +116,15 @@ void main() {
         c.read(homeChartConfigProvider).itemTrend.period,
         PeriodType.year,
       );
-      // itemTrend τελευταία (order 5): moveUp ανταλλάσσει με topItems.
+      // itemTrend τελευταία (order 6): moveUp ανταλλάσσει με annualPurchases.
       notifier.moveUp(ChartId.itemTrend);
       var state = c.read(homeChartConfigProvider);
-      expect(state.itemTrend.order, 4);
-      expect(state.topItems.order, 5);
+      expect(state.itemTrend.order, 5);
+      expect(state.annualPurchases.order, 6);
       notifier.moveDown(ChartId.itemTrend);
       state = c.read(homeChartConfigProvider);
-      expect(state.itemTrend.order, 5);
-      expect(state.topItems.order, 4);
+      expect(state.itemTrend.order, 6);
+      expect(state.annualPurchases.order, 5);
     });
 
     test('resetDefaults επαναφέρει + no-op όταν ήδη defaults', () {

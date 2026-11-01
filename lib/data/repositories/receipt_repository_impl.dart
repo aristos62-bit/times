@@ -13,6 +13,7 @@
 library;
 
 import '../../core/errors/app_exceptions.dart';
+import '../local/daos/purchase_totals_dao.dart';
 import '../local/daos/receipt_dao.dart';
 import '../local/daos/receipt_line_dao.dart';
 import '../local/app_database.dart';
@@ -23,10 +24,19 @@ import 'repo_guard.dart';
 
 /// Υλοποίηση με δύο DAOs (κεφαλίδα + γραμμές) και transaction save.
 final class ReceiptRepositoryImpl implements ReceiptRepository {
-  ReceiptRepositoryImpl(this._receiptDao, this._lineDao);
+  /// Ο `PurchaseTotalsDao` είναι ΠΡΟΑΙΡΕΤΙΚΟΣ 3ος (31-10-2026): τα tests και
+  /// οι fakes που κατασκευάζουν το repo με 2 DAOs συνεχίζουν να δουλεύουν —
+  /// μόνο το `database_providers` τον περνά (τα μηνιαία αθροίσματα είναι
+  /// read-only analytics του 7ου γραφήματος).
+  ReceiptRepositoryImpl(
+    this._receiptDao,
+    this._lineDao, [
+    PurchaseTotalsDao? purchaseTotalsDao,
+  ]) : _purchaseTotalsDao = purchaseTotalsDao;
 
   final ReceiptDao _receiptDao;
   final ReceiptLineDao _lineDao;
+  final PurchaseTotalsDao? _purchaseTotalsDao;
 
   @override
   Stream<List<Receipt>> watchAll() => _receiptDao.watchAll().handleError(
@@ -210,6 +220,26 @@ final class ReceiptRepositoryImpl implements ReceiptRepository {
             (Object e, StackTrace s) =>
                 Error.throwWithStackTrace(const DataLoadException(), s),
           );
+
+  @override
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  ) =>
+      // Lazy fallback: αν το repo κατασκευάστηκε με 2 DAOs (tests/fakes),
+      // το analytics DAO φτιάχνεται στην πρώτη κλήση από την ίδια βάση.
+      (_purchaseTotalsDao ?? PurchaseTotalsDao(_receiptDao.db))
+          .watchMonthlyPurchases(
+        from: query.from,
+        to: query.to,
+        supplierId: query.supplierId,
+        categoryId: query.categoryId,
+        subCategoryId: query.subCategoryId,
+        itemGroupId: query.itemGroupId,
+      )
+          .handleError(
+        (Object e, StackTrace s) =>
+            Error.throwWithStackTrace(const DataLoadException(), s),
+      );
 
   @override
   Future<int> insertReceiptWithLines({

@@ -391,6 +391,12 @@ void main() {
 /// Σκόπιμα αποτυγχάνων receipt repository — `insertReceiptWithLines` ρίχνει
 /// `SaveReceiptException` (μοτίβο `_FailingItemRepo` Βήματος 4).
 class _FailingReceiptRepo implements ReceiptRepository {
+  @override
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  ) =>
+      throw UnimplementedError();
+
   /// [error] = τι ρίχνει το `insertReceiptWithLines` (default: το mapped
   /// `SaveReceiptException`· π.χ. `StateError` προσομοιώνει μη-mapped σφάλμα).
   const _FailingReceiptRepo([this.error = const SaveReceiptException()]);
@@ -520,6 +526,12 @@ class _FailingReceiptRepo implements ReceiptRepository {
 
 /// Receipt repository με πύλη (Completer) πριν το πραγματικό insert.
 class _BlockingReceiptRepo implements ReceiptRepository {
+  @override
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  ) =>
+      throw UnimplementedError();
+
   _BlockingReceiptRepo(this.inner, this.gate);
 
   final ReceiptRepository inner;

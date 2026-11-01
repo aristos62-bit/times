@@ -8,6 +8,7 @@
 /// Το `now` περνά ως όρισμα (hermetic tests, χωρίς `DateTime.now` μέσα).
 library;
 
+import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_enums.dart';
 import '../../core/utils/dates.dart' as dates;
 import '../../data/models/chart_totals.dart';
@@ -112,3 +113,27 @@ List<ChartQtySlice> toQtySlices<T>(
     (label: othersLabel, qty: rest),
   ];
 }
+
+/// Μετατρέπει τα σπάνια αθροίσματα της SQL (μήνας → λεπτά) σε ΠΛΗΡΗ σειρά
+/// 12 σημείων (§2.1 · 31-10-2026 — 7ο γράφημα «Ετήσια πορεία αγορών ανά
+/// μήνα»). Μήνας χωρίς αγορές → `0` (απόφαση: πάντα 12 σημεία, ποτέ «Λοιπά»).
+///
+/// Καθαρή/σύγχρονη (pattern `toChartSlices`): καμία ανάγνωση DB/UI/logging,
+/// `now` δεν χρειάζεται — τα όρια έτους έρχονται έτοιμα από τον καλούντα
+/// (`resolvePeriodRange(PeriodType.year)`). Άγνωστα/εκτός 1..12 κλειδιά
+/// αγνοούνται (defensive — η SQL επιστρέφει πάντα 1..12).
+List<MonthlyPurchaseTotal> toMonthlySeries(Map<int, int> totalsByMonth) => [
+  for (var month = 1; month <= AppConstants.monthsPerYear; month++)
+    (month: month, totalCents: totalsByMonth[month] ?? 0),
+];
+
+/// `true` αν η σειρά έχει έστω μία αγορά (απόφαση Β: έτος χωρίς αγορές →
+/// μήνυμα κενού, όχι επίπεδη γραμμή στο 0). Το UI το χρησιμοποιεί ΜΟΝΟ για
+/// αυτή την απόφαση — δεν αλλάζει τα 12 σημεία.
+bool hasAnyPurchase(List<MonthlyPurchaseTotal> series) =>
+    series.any((point) => point.totalCents > 0);
+
+/// Σύνολο έτους (άθροισμα των 12 σημείων) — γραμμή «Σύνολο» κάτω από το
+/// γράφημα. Exact (int-only, κανένα double ενδιάμεσο — §3).
+int annualTotalCents(List<MonthlyPurchaseTotal> series) =>
+    series.fold(0, (sum, point) => sum + point.totalCents);

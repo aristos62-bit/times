@@ -151,6 +151,15 @@ abstract interface class ReceiptRepository {
     int? itemGroupId,
   });
 
+  /// Παρακολουθεί τα σύνολα αγορών ΑΝΑ ΜΗΝΑ σε `[from, to)` — τροφοδοτεί το
+  /// 7ο γράφημα «Ετήσια πορεία αγορών ανά μήνα» (§2.1 · 31-10-2026).
+  /// Επιστρέφει σπάνια λίστα (μόνο μήνες με κίνηση· το γέμισμα 12 σημείων
+  /// γίνεται στο domain με `toMonthlySeries`). Φίλτρα `null` = «όλα».
+  /// Passthrough στο `PurchaseTotalsDao` (read-only projections).
+  Stream<List<MonthlyPurchaseTotal>> watchMonthlyPurchases(
+    AnnualPurchasesQuery query,
+  );
+
   /// Εισάγει απόδειξη με όλες τις γραμμές σε μία transaction (atomicity).
   /// Επιστρέφει το id της απόδειξης. Αποτυχία → SaveReceiptException.
   Future<int> insertReceiptWithLines({

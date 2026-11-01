@@ -1,0 +1,151 @@
+/// Widget tests — `AnnualPurchasesCard` (§2.1 · 31-10-2026 — 7ο γράφημα).
+///
+/// Real κάρτα + real `AnnualPurchasesFilterBar` (ConsumerWidget): prefs δεν
+/// χρειάζονται, μόνο override του series family (canned — καμία DB). Ελέγχονται:
+/// τίτλος/σταθερός υπότιτλος, empty (απόφαση Β), data + σύνολο έτους, error +
+/// retry, φίλτρα → query, ενέργειες καθαρισμού (Ε/ΣΤ).
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:times/core/constants/app_errors.dart';
+import 'package:times/core/constants/app_strings.dart';
+import 'package:times/data/models/chart_totals.dart';
+import 'package:times/data/providers/annual_purchases_providers.dart';
+import 'package:times/presentation/home/controllers/annual_purchases_filter_controller.dart';
+import 'package:times/presentation/home/widgets/annual_purchases_card.dart';
+import 'package:times/presentation/home/widgets/annual_purchases_chart.dart';
+
+void main() {
+  final range = (from: DateTime(2026, 1, 1), to: DateTime(2027, 1, 1));
+
+  /// 12 μήνες: μόνο ο Μάρτιος έχει 12,34 € (σύνολο έτους = 12,34 €).
+  List<MonthlyPurchaseTotal> sampleYear() => [
+        for (var month = 1; month <= 12; month++)
+          (month: month, totalCents: month == 3 ? 1234 : 0),
+      ];
+
+  ProviderContainer? captured;
+  AnnualPurchasesQuery? lastQuery;
+
+  Widget wrap({
+    List<MonthlyPurchaseTotal> series = const [],
+    bool failing = false,
+  }) {
+    return ProviderScope(
+      overrides: [
+        annualPurchasesSeriesProvider.overrideWith((ref, query) {
+          lastQuery = query;
+          if (failing) return Stream.error(Exception('test'));
+          return Stream.value(series);
+        }),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Consumer(
+              builder: (context, ref, _) {
+                captured = ProviderScope.containerOf(context);
+                return AnnualPurchasesCard(range: range);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  setUp(() {
+    captured = null;
+    lastQuery = null;
+  });
+
+  Future<void> pump(WidgetTester tester, Widget widget) async {
+    await tester.pumpWidget(widget);
+    await tester.pumpAndSettle();
+  }
+
+  group('AnnualPurchasesCard', () {
+    testWidgets('τίτλος + σταθερός υπότιτλος + 4 φίλτρα', (tester) async {
+      await pump(tester, wrap());
+      expect(find.text(AppStrings.chartAnnualPurchasesTitle), findsOneWidget);
+      expect(
+        find.text(AppStrings.annualPurchasesPeriodSubtitle),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.fieldSupplier), findsOneWidget);
+      expect(find.text(AppStrings.fieldCategory), findsOneWidget);
+      expect(find.text(AppStrings.fieldSubCategory), findsOneWidget);
+      expect(find.text(AppStrings.fieldItemGroup), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('κενό έτος → μήνυμα κενού, όχι γράφημα (απόφαση Β)',
+        (tester) async {
+      await pump(tester, wrap());
+      expect(find.text(AppStrings.annualPurchasesEmpty), findsOneWidget);
+      expect(find.byType(AnnualPurchasesChart), findsNothing);
+      // Καμία ψεύτικη γραμμή στο 0.
+      expect(find.text(AppStrings.chartTotalLabel), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('δεδομένα → γράφημα + σύνολο έτους (exact)', (tester) async {
+      await pump(tester, wrap(series: sampleYear()));
+      expect(find.byType(AnnualPurchasesChart), findsOneWidget);
+      expect(find.text(AppStrings.annualPurchasesEmpty), findsNothing);
+      expect(find.text(AppStrings.chartTotalLabel), findsOneWidget);
+      expect(find.text('12,34 €'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('error → loadDataFailed + «Επανάληψη»', (tester) async {
+      await pump(tester, wrap(failing: true));
+      expect(find.text(AppErrors.loadDataFailed), findsOneWidget);
+      expect(find.text(AppStrings.retryButton), findsOneWidget);
+      // Retry δεν σκάει (νέα watch του ίδιου instance).
+      await tester.tap(find.text(AppStrings.retryButton));
+      await tester.pumpAndSettle();
+      expect(find.text(AppErrors.loadDataFailed), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('επιλογή προμηθευτή → query + «Όλοι οι προμηθευτές» reset',
+        (tester) async {
+      await pump(tester, wrap(series: sampleYear()));
+      captured!
+          .read(annualPurchasesFilterProvider.notifier)
+          .selectSupplier(7);
+      await tester.pumpAndSettle();
+      expect(lastQuery?.supplierId, 7);
+      expect(find.text(AppStrings.annualPurchasesAllSuppliers), findsOneWidget);
+      // Πλήρες reset (απόφαση Ε).
+      await tester.tap(find.text(AppStrings.annualPurchasesAllSuppliers));
+      await tester.pumpAndSettle();
+      expect(lastQuery?.supplierId, isNull);
+      expect(
+        find.text(AppStrings.annualPurchasesAllSuppliers),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('φίλτρο καταλόγου χωρίς προμηθευτή → «Καθαρισμός φίλτρων»',
+        (tester) async {
+      await pump(tester, wrap(series: sampleYear()));
+      captured!
+          .read(annualPurchasesFilterProvider.notifier)
+          .selectCategory(3);
+      await tester.pumpAndSettle();
+      expect(lastQuery?.categoryId, 3);
+      expect(find.text(AppStrings.annualPurchasesClearFilters), findsOneWidget);
+      await tester.tap(find.text(AppStrings.annualPurchasesClearFilters));
+      await tester.pumpAndSettle();
+      expect(lastQuery?.categoryId, isNull);
+      expect(find.text(AppStrings.annualPurchasesClearFilters), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

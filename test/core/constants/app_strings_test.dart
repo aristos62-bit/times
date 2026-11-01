@@ -58,6 +58,57 @@ void main() {
       expect(AppStrings.topItemsMetricLiters, 'Λιτ');
     });
 
+    // ─── Ετήσια πορεία αγορών (§2.1 · 31-10-2026 — 7ο γράφημα) ─────────────
+    test('annual purchases — τίτλος/υπότιτλος/κενό (7ο γράφημα)', () {
+      expect(
+        AppStrings.chartAnnualPurchasesTitle,
+        'Ετήσια πορεία αγορών ανά μήνα',
+      );
+      expect(
+        AppStrings.annualPurchasesPeriodSubtitle,
+        'Τρέχον έτος (01/01–31/12)',
+      );
+      expect(
+        AppStrings.annualPurchasesEmpty,
+        'Δεν υπάρχουν αγορές για το τρέχον έτος',
+      );
+    });
+
+    test('annual purchases — ενέργειες καθαρισμού + hints φίλτρων', () {
+      expect(AppStrings.annualPurchasesAllSuppliers, 'Όλοι οι προμηθευτές');
+      expect(AppStrings.annualPurchasesClearFilters, 'Καθαρισμός φίλτρων');
+      expect(AppStrings.annualPurchasesSupplierHint, 'Αναζήτηση προμηθευτή');
+      expect(AppStrings.annualPurchasesCategoryHint, 'Αναζήτηση κατηγορίας');
+      expect(
+        AppStrings.annualPurchasesSubCategoryHint,
+        'Αναζήτηση υποκατηγορίας',
+      );
+      expect(AppStrings.annualPurchasesItemGroupHint, 'Αναζήτηση τμήματος');
+    });
+
+    test('monthShortLabels — 12 σταθερές, σειρά Ιαν → Δεκ', () {
+      expect(AppStrings.monthShortLabels, hasLength(12));
+      expect(AppStrings.monthShortLabels.first, 'Ιαν');
+      expect(AppStrings.monthShortLabels.last, 'Δεκ');
+      expect(
+        AppStrings.monthShortLabels,
+        [
+          'Ιαν',
+          'Φεβ',
+          'Μαρ',
+          'Απρ',
+          'Μάι',
+          'Ιούν',
+          'Ιούλ',
+          'Αύγ',
+          'Σεπ',
+          'Οκτ',
+          'Νοε',
+          'Δεκ',
+        ],
+      );
+    });
+
     test('period labels — Η/Ε/Μ/Ε/Προσαρμοσμένο (§2.1 · Φάση 5)', () {
       expect(AppStrings.periodDay, 'Ημέρα');
       expect(AppStrings.periodWeek, 'Εβδομάδα');
@@ -447,4 +498,14 @@ const List<String> _allStrings = [
   AppStrings.backupRestoreAction,
   AppStrings.backupExportCatalogAction,
   AppStrings.catalogUnitAbbreviation,
+  AppStrings.chartAnnualPurchasesTitle,
+  AppStrings.annualPurchasesPeriodSubtitle,
+  AppStrings.annualPurchasesEmpty,
+  AppStrings.annualPurchasesAllSuppliers,
+  AppStrings.annualPurchasesClearFilters,
+  AppStrings.annualPurchasesSupplierHint,
+  AppStrings.annualPurchasesCategoryHint,
+  AppStrings.annualPurchasesSubCategoryHint,
+  AppStrings.annualPurchasesItemGroupHint,
+  ...AppStrings.monthShortLabels,
 ];

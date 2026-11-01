@@ -23,13 +23,14 @@ import '../../data/providers/stream_providers.dart';
 import '../../domain/services/chart_helpers.dart';
 import 'controllers/home_chart_config_controller.dart';
 import 'state/home_chart_config.dart';
+import 'widgets/annual_purchases_card.dart';
 import 'widgets/home_chart_card.dart';
 import 'widgets/home_customization_section.dart';
 import 'widgets/item_trend_card.dart';
 import 'widgets/top_items_card.dart';
 
-/// Σελίδα στατιστικών (§2.1) — 6 κάρτες (4 πίτες + Top-10 + πορεία τιμής)
-/// + Προσαρμογή Οθόνης.
+/// Σελίδα στατιστικών (§2.1) — 7 κάρτες (4 πίτες + Top-10 + πορεία τιμής +
+/// ετήσια πορεία αγορών) + Προσαρμογή Οθόνης.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
@@ -41,6 +42,7 @@ class HomePage extends ConsumerWidget {
         ChartId.itemGroup => AppStrings.chartItemGroupTitle,
         ChartId.topItems => AppStrings.chartTopItemsTitle,
         ChartId.itemTrend => AppStrings.chartItemTrendTitle,
+        ChartId.annualPurchases => AppStrings.chartAnnualPurchasesTitle,
       };
 
   /// Επιλογή προσαρμοσμένου range (pattern `_pickDay` §2.3): picker με SPoT
@@ -152,6 +154,13 @@ class _ChartCard extends ConsumerWidget {
       }
     }
 
+    // Ετήσια πορεία αγορών (31-10-2026): δική της κάρτα (γραμμή 12 μηνών +
+    // φίλτρα, σταθερό έτος — κανένας period selector).
+    if (id == ChartId.annualPurchases) {
+      return AnnualPurchasesCard(
+        range: (from: range.from, to: range.to),
+      );
+    }
     // Πορεία τιμής (28-09-2026): δική της κάρτα (γραμμή + επιλογή είδους).
     if (id == ChartId.itemTrend) {
       return ItemTrendCard(
@@ -179,6 +188,7 @@ class _ChartCard extends ConsumerWidget {
       ChartId.itemGroup => itemGroupTotalsProvider(query),
       ChartId.topItems => throw StateError('unreachable'),
       ChartId.itemTrend => throw StateError('unreachable'),
+      ChartId.annualPurchases => throw StateError('unreachable'),
     };
     return HomeChartCard(
       title: HomePage.titleOf(id),

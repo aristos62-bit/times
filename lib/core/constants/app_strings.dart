@@ -71,6 +71,59 @@ abstract final class AppStrings {
   static const String topItemsMetricKilos = 'Κιλ';
   static const String topItemsMetricLiters = 'Λιτ';
 
+  // ─── Ετήσια πορεία αγορών (§2.1 · 31-10-2026 — 7ο γράφημα) ────────────────
+  /// Τίτλος κάρτας «Ετήσια πορεία αγορών ανά μήνα» (7ο γράφημα, γραμμή).
+  static const String chartAnnualPurchasesTitle = 'Ετήσια πορεία αγορών ανά μήνα';
+  /// Υπότιτλος περιόδου της κάρτας — ΣΤΑΘΕΡΟ τρέχον έτος (χωρίς period
+  /// selector: η κάρτα δεν έχει έννοια περιόδου).
+  static const String annualPurchasesPeriodSubtitle = 'Τρέχον έτος (01/01–31/12)';
+  /// Κενή κατάσταση: καμία αγορά στο τρέχον έτος (απόφαση Β — μήνυμα αντί
+  /// για επίπεδη γραμμή στο 0).
+  static const String annualPurchasesEmpty =
+      'Δεν υπάρχουν αγορές για το τρέχον έτος';
+  /// Κουμπί επιστροφής σε «όλοι οι προμηθευτές» (καθαρισμός επιλογής).
+  static const String annualPurchasesAllSuppliers = 'Όλοι οι προμηθευτές';
+  /// Κουμπί καθαρισμού ΟΛΩΝ των φίλτρων της κάρτας (απόφαση Ε).
+  static const String annualPurchasesClearFilters = 'Καθαρισμός φίλτρων';
+  /// Hints φίλτρων της κάρτας (κενό πεδίο = «όλα» στο επίπεδο).
+  static const String annualPurchasesSupplierHint = 'Αναζήτηση προμηθευτή';
+  static const String annualPurchasesCategoryHint = 'Αναζήτηση κατηγορίας';
+  static const String annualPurchasesSubCategoryHint =
+      'Αναζήτηση υποκατηγορίας';
+  static const String annualPurchasesItemGroupHint = 'Αναζήτηση τμήματος';
+
+  /// Συντομογραφίες μηνών για τον άξονα Χ / τον πίνακα fallback. ΣΤΑΘΕΡΕΣ
+  /// (όχι `DateFormat`): η εφαρμογή είναι μονόγλωσση (§0) και έτσι το γράφημα
+  /// μένει ντετερμινιστικό και testable χωρίς locale initialization.
+  static const String monthJan = 'Ιαν';
+  static const String monthFeb = 'Φεβ';
+  static const String monthMar = 'Μαρ';
+  static const String monthApr = 'Απρ';
+  static const String monthMay = 'Μάι';
+  static const String monthJun = 'Ιούν';
+  static const String monthJul = 'Ιούλ';
+  static const String monthAug = 'Αύγ';
+  static const String monthSep = 'Σεπ';
+  static const String monthOct = 'Οκτ';
+  static const String monthNov = 'Νοε';
+  static const String monthDec = 'Δεκ';
+
+  /// Οι 12 συντομογραφίες με σειρά μήνα (index 0 = Ιανουάριος).
+  static const List<String> monthShortLabels = [
+    monthJan,
+    monthFeb,
+    monthMar,
+    monthApr,
+    monthMay,
+    monthJun,
+    monthJul,
+    monthAug,
+    monthSep,
+    monthOct,
+    monthNov,
+    monthDec,
+  ];
+
   // ─── Price entry (§2.2) ───────────────────────────────────────────────────
   /// Τίτλος AppBar στη σελίδα εισαγωγής τιμών.
   static const String titlePriceEntry = 'Εισαγωγή Τιμών';
