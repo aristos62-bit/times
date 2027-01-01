@@ -9,6 +9,10 @@
 /// υποκατηγορία (keyed ανά κατηγορία) · τμήμα (keyed ανά υποκατηγορία) ·
 /// μονάδα (show-all, `onCleared`). Όνομα με inline `NameValidator`:
 /// άκυρο → χωρίς pop. Dup-check ΜΕΤΑ το pop από τον controller με snackbar.
+/// Κατηγορία/Υποκατηγορία/Τμήμα υποχρεωτικά: κενά ή χαμένα με πληκτρολόγηση
+/// (`onCleared` → flag, χωρίς να κρύβονται τα παιδικά dropdowns) → inline
+/// σφάλμα χωρίς pop + debug log. `onChanged` καθαρίζει το σφάλμα, επανεπιλογή
+/// ίδιας τιμής = no-op (κρατά παιδιά), «Αποθήκευση» πάντα ενεργή.
 library;
 
 import 'package:drift/drift.dart' show Value;
@@ -17,8 +21,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/app_errors.dart';
 import '../../../core/constants/app_messages.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../data/local/app_database.dart';
 import '../../../data/providers/stream_providers.dart';
 import '../../../domain/validators/name_validator.dart';
@@ -95,6 +101,18 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
   /// Ο χρήστης άγγιξε τη μονάδα (επιλογή/καθάρισμα) — αλλιώς no-op.
   bool _unitTouched = false;
 
+  /// Η επιλογή χάθηκε επειδή ο χρήστης πληκτρολόγησε πάνω στο label
+  /// (`onCleared`) — το entity μένει ώστε να μη εξαφανιστούν τα παιδικά
+  /// dropdowns όσο πληκτρολογεί· το submit το απορρίπτει με inline σφάλμα.
+  bool _categoryLost = false;
+  bool _subCategoryLost = false;
+  bool _itemGroupLost = false;
+
+  /// Inline μηνύματα υποχρεωτικών επιλογών (καθαρίζονται σε onChanged/onSelected).
+  String? _categoryError;
+  String? _subCategoryError;
+  String? _itemGroupError;
+
   @override
   void initState() {
     super.initState();
@@ -111,15 +129,37 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
     super.dispose();
   }
 
-  /// Submit: άκυρο όνομα ή ελλιπής επιλογή → inline σφάλμα (χωρίς pop)·
-  /// αλλιώς pop record.
+  /// Submit: άκυρο όνομα ή ελλιπής επιλογή (κενή ή χαμένη με πληκτρολόγηση)
+  /// → inline σφάλμα (χωρίς pop + debug log)· αλλιώς pop record.
   void _submit() {
-    final error = NameValidator.validate(_nameController.text);
-    if (error != null) {
-      setState(() => _nameError = error);
+    final nameError = NameValidator.validate(_nameController.text);
+    final categoryError =
+        _category == null || _categoryLost ? AppErrors.categoryRequired : null;
+    final subCategoryError = _subCategory == null || _subCategoryLost
+        ? AppErrors.subCategoryRequired
+        : null;
+    final itemGroupError = _itemGroup == null || _itemGroupLost
+        ? AppErrors.itemGroupRequired
+        : null;
+    if (nameError != null ||
+        categoryError != null ||
+        subCategoryError != null ||
+        itemGroupError != null) {
+      setState(() {
+        _nameError = nameError;
+        _categoryError = categoryError;
+        _subCategoryError = subCategoryError;
+        _itemGroupError = itemGroupError;
+      });
+      AppLogger.info(
+        LogTag.ui,
+        'ItemEditDialog: blocked submit — '
+        'name=${nameError != null}, category=${categoryError != null}, '
+        'subCategory=${subCategoryError != null}, '
+        'itemGroup=${itemGroupError != null}',
+      );
       return;
     }
-    if (_itemGroup == null) return;
     Value<int?> unitValue = const Value.absent();
     if (_unitTouched) {
       unitValue = _unit == null ? const Value(null) : Value(_unit!.id);
@@ -129,6 +169,24 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
       itemGroupId: _itemGroup!.id,
       defaultUnitId: unitValue,
     ));
+  }
+
+  /// Inline μήνυμα κάτω από dropdown επιλογής — ίδιο σχήμα με το
+  /// `_stepError` του new_item_flow_dialog (wrap, theme dark, liveRegion).
+  Widget _fieldError(String message) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppConstants.spacingS),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          message,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.error,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -180,15 +238,39 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
                       showAllWhenEmpty: true,
                       allOptionsProvider: () => categoryStreamProvider,
                       initialValue: _category,
-                      onSelected: (category) => setState(() {
-                        _category = category;
-                        _subCategory = null;
-                        _itemGroup = null;
-                      }),
+                      onCleared: () => setState(() => _categoryLost = true),
+                      onChanged: (_) {
+                        if (_categoryError != null) {
+                          setState(() => _categoryError = null);
+                        }
+                      },
+                      onSelected: (category) {
+                        if (_category?.id == category.id) {
+                          // D2: ίδια κατηγορία — διατήρηση παιδιών.
+                          setState(() {
+                            _categoryLost = false;
+                            _categoryError = null;
+                          });
+                          return;
+                        }
+                        setState(() {
+                          _category = category;
+                          _categoryLost = false;
+                          _categoryError = null;
+                          _subCategory = null;
+                          _subCategoryLost = false;
+                          _subCategoryError = null;
+                          _itemGroup = null;
+                          _itemGroupLost = false;
+                          _itemGroupError = null;
+                        });
+                      },
                     ),
+                    if (_categoryError case final message?)
+                      _fieldError(message),
                     const SizedBox(height: AppConstants.spacingM),
                     // Υποκατηγορία (keyed ανά κατηγορία — φρέσκο state).
-                    if (_category != null)
+                    if (_category != null) ...[
                       SearchableDropdownField<SubCategory>(
                         key: ValueKey('sub_${_category!.id}'),
                         labelText: AppStrings.fieldSubCategory,
@@ -204,14 +286,38 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
                         allOptionsProvider: () =>
                             subCategoriesByCategoryProvider(_category!.id),
                         initialValue: _subCategory,
-                        onSelected: (sub) => setState(() {
-                          _subCategory = sub;
-                          _itemGroup = null;
-                        }),
+                        onCleared: () =>
+                            setState(() => _subCategoryLost = true),
+                        onChanged: (_) {
+                          if (_subCategoryError != null) {
+                            setState(() => _subCategoryError = null);
+                          }
+                        },
+                        onSelected: (sub) {
+                          if (_subCategory?.id == sub.id) {
+                            // D2: ίδια υποκατηγορία — διατήρηση τμήματος.
+                            setState(() {
+                              _subCategoryLost = false;
+                              _subCategoryError = null;
+                            });
+                            return;
+                          }
+                          setState(() {
+                            _subCategory = sub;
+                            _subCategoryLost = false;
+                            _subCategoryError = null;
+                            _itemGroup = null;
+                            _itemGroupLost = false;
+                            _itemGroupError = null;
+                          });
+                        },
                       ),
+                      if (_subCategoryError case final message?)
+                        _fieldError(message),
+                    ],
                     const SizedBox(height: AppConstants.spacingM),
                     // Τμήμα (keyed ανά υποκατηγορία — 27-09-2026).
-                    if (_subCategory != null)
+                    if (_subCategory != null) ...[
                       SearchableDropdownField<ItemGroup>(
                         key: ValueKey('group_${_subCategory!.id}'),
                         labelText: AppStrings.fieldItemGroup,
@@ -228,9 +334,22 @@ class _ItemEditDialogState extends ConsumerState<ItemEditDialog> {
                         allOptionsProvider: () =>
                             itemGroupsBySubCategoryProvider(_subCategory!.id),
                         initialValue: _itemGroup,
-                        onSelected: (group) =>
-                            setState(() => _itemGroup = group),
+                        onCleared: () =>
+                            setState(() => _itemGroupLost = true),
+                        onChanged: (_) {
+                          if (_itemGroupError != null) {
+                            setState(() => _itemGroupError = null);
+                          }
+                        },
+                        onSelected: (group) => setState(() {
+                          _itemGroup = group;
+                          _itemGroupLost = false;
+                          _itemGroupError = null;
+                        }),
                       ),
+                      if (_itemGroupError case final message?)
+                        _fieldError(message),
+                    ],
                     const SizedBox(height: AppConstants.spacingM),
                     // Προτεινόμενη μονάδα (show-all, κενή = καμία).
                     SearchableDropdownField<Unit>(

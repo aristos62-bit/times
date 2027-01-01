@@ -92,6 +92,16 @@ abstract final class AppErrors {
   /// §2.2: δεν έχει επιλεγεί προμηθευτής για την απόδειξη.
   static const String supplierRequired = 'Επιλέξτε προμηθευτή';
 
+  /// §2.3: δεν έχει επιλεγεί κατηγορία στο dialog επεξεργασίας είδους
+  /// (κενή ή χάθηκε η επιλογή με πληκτρολόγηση πάνω στο πεδίο).
+  static const String categoryRequired = 'Επιλέξτε κατηγορία';
+
+  /// §2.3: δεν έχει επιλεγεί υποκατηγορία στο dialog επεξεργασίας είδους.
+  static const String subCategoryRequired = 'Επιλέξτε υποκατηγορία';
+
+  /// §2.3: δεν έχει επιλεγεί τμήμα στο dialog επεξεργασίας είδους.
+  static const String itemGroupRequired = 'Επιλέξτε τμήμα';
+
   // ─── Statistics export (§2.3 · 28-09-2026) ─────────────────────────────────
   /// §2.3: αποτυχία εξαγωγής καρτέλας (bytes ή save dialog) → showError.
   /// Χωριστό από τα backup errors (άλλο domain, §1.1).

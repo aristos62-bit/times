@@ -96,6 +96,18 @@ void main() {
       expect(AppErrors.supplierRequired, 'Επιλέξτε προμηθευτή');
     });
 
+    test('categoryRequired (§2.3 · ItemEditDialog)', () {
+      expect(AppErrors.categoryRequired, 'Επιλέξτε κατηγορία');
+    });
+
+    test('subCategoryRequired (§2.3 · ItemEditDialog)', () {
+      expect(AppErrors.subCategoryRequired, 'Επιλέξτε υποκατηγορία');
+    });
+
+    test('itemGroupRequired (§2.3 · ItemEditDialog)', () {
+      expect(AppErrors.itemGroupRequired, 'Επιλέξτε τμήμα');
+    });
+
     test('receiptLinesRequired (§2.2)', () {
       expect(AppErrors.receiptLinesRequired,
           'Προσθέστε τουλάχιστον μία γραμμή');
@@ -142,6 +154,9 @@ const List<String> _allConstStrings = [
   AppErrors.quantityMustBeInteger,
   AppErrors.unitRequired,
   AppErrors.supplierRequired,
+  AppErrors.categoryRequired,
+  AppErrors.subCategoryRequired,
+  AppErrors.itemGroupRequired,
   AppErrors.receiptLinesRequired,
   AppErrors.appLockFailed,
   AppErrors.catalogExportFailed,
