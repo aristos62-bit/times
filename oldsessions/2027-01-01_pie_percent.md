@@ -80,13 +80,29 @@
 
 - Τα 4 υπάρχοντα `Pie3dPainter` constructor calls έμειναν ίδια· exact `find.text`
   ποσών (`2,5 κιλ`, `4,98 €`) διατηρήθηκαν· total row χωρίς `%`.
-- Device test (POCO X3): εκτελείται αμέσως μετά το commit/push (release build,
-  έλεγχοι πιτών/ποσοστών/fallback/dark, καθαρισμός artifacts + επαναφορά).
+- **Device test (POCO X3 `9593c01e`, Android 12, release APK, 01-01-2027) ✓**:
+  εγκατάσταση over της 1.0.0 (ίδιο keystore SHA-256 `bdd580d7…`, διατήρηση
+  `firstInstallTime`), δημιουργία 4 ειδών/1 απόδειξης μέσω UI (ItemA-D,
+  TestSup) → έλεγχοι:
+  - 4 πίτες Αρχικής με `100,0%` (χωρίς `%` στη γραμμή «Σύνολο») ·
+  - Top-10 €: `85,5%`/`8,6%`/`4,7%`/`1,2%` · Top-10 Κιλ: `52,6%`/`21,1%`/
+    `15,8%`/`10,5%` (ποσά/ποσοστά ως ξεχωριστά nodes) ·
+  - παλέτα: dark mode `#4DB6AC/#64B5F6/#FFB74D/#CE93D8` και light mode
+    `#00897B/#1565C0/#EF6C00/#6A1B9A` σε pixel analysis (ίδια γεωμετρία πίτας,
+    εντός canvas) — live εναλλαγή `cmd uimode night` ·
+  - `font_scale 2.0` → fallback tables με dot + ποσοστά + σύνολο χωρίς `%`
+    (χωρίς overflow/exception) · landscape 2400×1080 χωρίς σφάλματα ·
+  - logcat: 0 Flutter errors/overflows (μόνο γνωστά MIUI `libmigui.so`) ·
+  - επαναφορά: `font_scale 1.0`, rotation 1/0, night yes, `pm clear` +
+    επανεγκατάσταση αρχικού APK (empty state όπως αρχικά), διαγραφή
+    `device test/` και `/sdcard` προσωρινών.
 
 ## Backups / Docs
 
 - `backups/2027-01-01_pie_percent/` — 12 αρχεία (flattened names: `lib__...`,
   `test__...`, `oldsessions.md`).
+- `backups/2027-01-01_pie_percent_device/` — αντίγραφα docs πριν το
+  κλείσιμο/ενημέρωση device test (3 αρχεία).
 - νέο κεφάλαιο `oldsessions/2027-01-01_pie_percent.md` + γραμμή #95/σύνοψη στο
   `oldsessions.md`. `DESIGN.md`: αμετάβλητο (καμία αρχιτεκτονική αλλαγή).
   `error_list.md`: δεν δημιουργήθηκε/δεν γράφτηκε.
