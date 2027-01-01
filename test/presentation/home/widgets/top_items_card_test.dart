@@ -7,7 +7,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +117,8 @@ void main() {
       expect(find.text(AppStrings.topItemsMetricLabel), findsWidgets);
       expect(find.byType(Pie3dChart), findsOneWidget);
       expect(find.byType(QtyPieChart), findsNothing);
+      // Ποσοστό συμμετοχής (v6): μία φέτα 398/398 → 100,0%.
+      expect(find.text('100,0%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -138,6 +140,7 @@ void main() {
       expect(find.byType(QtyPieChart), findsOneWidget);
       expect(find.byType(Pie3dChart), findsNothing);
       expect(prefs.getString(AppConstants.topItemsMetricKey), 'kilos');
+      expect(find.text('100,0%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

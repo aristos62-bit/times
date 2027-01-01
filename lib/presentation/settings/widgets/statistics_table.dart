@@ -7,7 +7,7 @@
 /// (DataTable default — dark/light δωρεάν, §1.5).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../data/models/chart_totals.dart';

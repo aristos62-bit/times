@@ -10,7 +10,7 @@
 /// async save. Το mapping string↔enum ζει ΜΟΝΟ στο implementation.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/chart_totals.dart';
 import '../../presentation/home/state/home_chart_config.dart';

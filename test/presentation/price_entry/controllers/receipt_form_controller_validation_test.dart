@@ -7,7 +7,7 @@
 /// Νέο αρχείο: το receipt_form_controller_test.dart ξεπερνά ήδη τις 500 γρ.
 library;
 
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,14 +1,15 @@
-/// Widget tests — `ChartFallbackTable` (§2.1 · Φάση 5 Βήμα 4).
+/// Widget tests — `ChartFallbackTable` (§2.1 · Φάση 5 Βήμα 4 · v6).
 ///
-/// Dumb widget (έτοιμα slices): γραμμές label + € · 320px + textScaler 2.0
-/// (χωρίς overflow) · dark V12 · κενή λίστα → άδειο Column.
+/// Dumb widget (έτοιμα slices): γραμμές dot + label + €/% · 320px +
+/// textScaler 2.0 (χωρίς overflow) · dark V12 · κενή λίστα → άδειο Column.
 /// Pattern `theme_mode_selector_test` (pump helper + 3 μεγέθη + semantics).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:times/core/constants/app_strings.dart';
+import 'package:times/core/theme/app_colors.dart';
 import 'package:times/core/theme/app_theme.dart';
 import 'package:times/data/models/chart_totals.dart';
 import 'package:times/presentation/home/widgets/chart_fallback_table.dart';
@@ -18,6 +19,18 @@ void main() {
         (label: 'Μάρκος', totalCents: 398),
         (label: 'Προμηθευτής με πολύ μακρύ όνομα για ellipsis', totalCents: 100),
       ];
+
+  Finder findColorDots() => find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
+      );
+
+  List<Color> dotColors(WidgetTester tester) => tester
+      .widgetList<Container>(findColorDots())
+      .map((c) => (c.decoration! as BoxDecoration).color!)
+      .toList();
 
   Future<void> pumpTable(
     WidgetTester tester,
@@ -43,10 +56,22 @@ void main() {
   }
 
   group('ChartFallbackTable', () {
-    testWidgets('γραμμές label + € (SPoT formatCents) + σύνολο', (tester) async {
+    testWidgets('γραμμές dot + label + € (SPoT formatCents) + % + σύνολο', (tester) async {
       await pumpTable(tester, sampleSlices());
       expect(find.text('Μάρκος', skipOffstage: false), findsOneWidget);
       expect(find.textContaining('3,98'), findsOneWidget);
+      // Ποσοστά (v6): μόνο στις φέτες, όχι στη γραμμή συνόλου.
+      expect(find.text('79,9%'), findsOneWidget);
+      expect(find.text('20,1%'), findsOneWidget);
+      expect(find.textContaining('%'), findsNWidgets(2));
+      expect(findColorDots(), findsNWidgets(2));
+      expect(
+        dotColors(tester),
+        [
+          AppColors.pieSliceColor(Brightness.light, 0),
+          AppColors.pieSliceColor(Brightness.light, 1),
+        ],
+      );
       expect(find.text(AppStrings.chartTotalLabel), findsOneWidget);
       expect(find.text('4,98 €'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -76,9 +101,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('dark: αποδίδεται χωρίς σφάλματα', (tester) async {
+    testWidgets('dark: dot παλέτας dark + ποσοστά χωρίς σφάλματα', (tester) async {
       await pumpTable(tester, sampleSlices(), theme: AppTheme.dark);
       expect(find.text('Μάρκος', skipOffstage: false), findsOneWidget);
+      expect(find.text('79,9%'), findsOneWidget);
+      expect(
+        dotColors(tester),
+        [
+          AppColors.pieSliceColor(Brightness.dark, 0),
+          AppColors.pieSliceColor(Brightness.dark, 1),
+        ],
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('τελευταία «Λοιπά» → ουδέτερο χρώμα κουκκίδας', (tester) async {
+      await pumpTable(
+        tester,
+        const [
+          (label: 'Μάρκος', totalCents: 300),
+          (label: AppStrings.othersSliceLabel, totalCents: 100),
+        ],
+      );
+      expect(
+        dotColors(tester).last,
+        AppColors.pieOthersSliceColor,
+      );
+      expect(find.text('75,0%'), findsOneWidget);
+      expect(find.text('25,0%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

@@ -10,7 +10,7 @@
 /// τον καλών. Widget «dumb»: δεν αποθηκεύει, δεν ανοίγει βάση (§2.0.1).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
 import 'decimal_input_formatter.dart';

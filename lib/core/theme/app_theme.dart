@@ -4,7 +4,7 @@
 /// NOTE(Φάση0-Βήμα4): textTheme ορίζεται σε επόμενη φάση (ref app_constants).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 

@@ -4,18 +4,20 @@
 /// `Pie3dPainter` (tilt + πάχος φέτας), 0 νέα packages. Labels ΠΑΝΤΑ δεξιά
 /// (στήλη, όχι overlay — §1.4). Auto-size μέσω `LayoutBuilder`: στενό
 /// container → `ChartFallbackTable` (όχι overflow/μικροσκοπική πίτα).
-/// Χρώματα ΜΟΝΟ από `ColorScheme` (dark-safe, §1.5) — καμία raw τιμή.
+/// Χρώματα ΜΟΝΟ από `AppColors` (SPoT, dark-safe §1.5) — καμία raw τιμή.
 library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/chart_totals.dart';
 import '../../shared/currency_text_field.dart';
+import '../../shared/percent_formatter.dart';
 import 'chart_fallback_table.dart';
 
 /// Ζωγραφίζει την πίτα: στοιβαγμένα τόξα (βάθος) + κεκλιμένοι τομείς.
@@ -55,18 +57,43 @@ class Pie3dPainter extends CustomPainter {
         center.dy + ry * math.sin(angle),
       );
 
+  /// Γεωμετρία πίτας για δοσμένο [size]: fit min(πλάτος, ύψος) + κεντράρισμα.
+  ///
+  /// Επιστρέφει `null` όταν οι διαστάσεις/κλίση δεν δίνουν θετικές ακτίνες
+  /// (ασφαλής επιστροφή χωρίς σχεδίαση). Pure — ελέγξιμο σε unit tests.
+  @visibleForTesting
+  static ({double rx, double ry, Offset topCenter, Offset bottomCenter})?
+      layoutOf(Size size, double depthRatio, double tiltRatio) {
+    if (size.width <= 0 || size.height <= 0 || tiltRatio <= 0) return null;
+    final depth = size.height * depthRatio;
+    final rx = math.min(
+      size.width * AppConstants.pieHorizontalFitRatio / 2,
+      (size.height * AppConstants.pieVerticalFitRatio - depth) /
+          (2 * tiltRatio),
+    );
+    final ry = rx * tiltRatio;
+    if (rx <= 0 || ry <= 0) return null;
+    final cx = size.width / 2;
+    final cyTop = (size.height - depth) / 2;
+    return (
+      rx: rx,
+      ry: ry,
+      topCenter: Offset(cx, cyTop),
+      bottomCenter: Offset(cx, cyTop + depth),
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final total = fractions.fold<double>(0, (acc, f) => acc + f);
     if (fractions.isEmpty || total <= 0 || colors.isEmpty) return;
-    final depth = size.height * depthRatio;
-    final cx = size.width / 2;
-    final rx = size.width / 2 * 0.92;
-    final ry = rx * tiltRatio;
-    if (rx <= 0 || ry <= 0) return;
-    final cyTop = (size.height - depth) / 2;
-    final topCenter = Offset(cx, cyTop);
-    final bottomCenter = Offset(cx, cyTop + depth);
+    final layout = layoutOf(size, depthRatio, tiltRatio);
+    if (layout == null) return;
+    final (:rx, :ry, :topCenter, :bottomCenter) = layout;
+
+    // Ασφαλιστικό όριο έναντι στρογγυλοποίησης/άκρων — ποτέ εκτός canvas.
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
 
     // Βάση: σκούρα έλλειψη στο κάτω επίπεδο (ορατό χείλος).
     canvas.drawOval(
@@ -126,12 +153,14 @@ class Pie3dPainter extends CustomPainter {
       }
       start += sweep;
     }
+
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant Pie3dPainter oldDelegate) =>
-      oldDelegate.fractions != fractions ||
-      oldDelegate.colors != colors ||
+      !listEquals(oldDelegate.fractions, fractions) ||
+      !listEquals(oldDelegate.colors, colors) ||
       oldDelegate.depthRatio != depthRatio ||
       oldDelegate.tiltRatio != tiltRatio;
 }
@@ -154,23 +183,24 @@ class Pie3dChart extends StatelessWidget {
   /// Προσβάσιμο label (η κάρτα περνά τον τίτλο, §1.6).
   final String? semanticsLabel;
 
-  /// Παλέτα φετών από SPoT (`AppColors` — γεμάτα χρώματα, §1.1/§1.5).
-  /// Light/dark λίστα ανά `brightness` (dark = ανοιχτές για κοντράστ)·
-  /// κυκλική χρήση όταν οι φέτες ξεπερνούν την παλέτα.
-  static List<Color> sliceColors(ColorScheme scheme) {
-    final palette = scheme.brightness == Brightness.dark
-        ? AppColors.pieSliceColorsDark
-        : AppColors.pieSliceColors;
-    return palette;
-  }
-
   @override
   Widget build(BuildContext context) {
     if (slices.isEmpty) return const SizedBox.shrink();
     final total = slices.fold<int>(0, (acc, s) => acc + s.totalCents);
     if (total <= 0) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final colors = sliceColors(theme.colorScheme);
+    final brightness = theme.colorScheme.brightness;
+    // Ένα χρώμα ανά φέτα από SPoT `AppColors` (dark-safe §1.5) — «Λοιπά»
+    // μόνο όταν είναι τελευταία φέτα με το SPoT label.
+    final colors = [
+      for (var i = 0; i < slices.length; i++)
+        AppColors.pieSliceColor(
+          brightness,
+          i,
+          isOthers: i == slices.length - 1 &&
+              slices[i].label == AppStrings.othersSliceLabel,
+        ),
+    ];
     final fractions = [
       for (final slice in slices) slice.totalCents / total,
     ];
@@ -226,7 +256,7 @@ class Pie3dChart extends StatelessWidget {
                               height: AppConstants.spacingM,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: colors[i % colors.length],
+                                color: colors[i],
                               ),
                             ),
                             const SizedBox(width: AppConstants.spacingS),
@@ -240,13 +270,31 @@ class Pie3dChart extends StatelessWidget {
                             ),
                             const SizedBox(width: AppConstants.spacingS),
                             Flexible(
-                              child: Text(
-                                '${CurrencyTextField.formatCents(slices[i].totalCents)} '
-                                '${AppStrings.currencySymbol}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.titleSmall,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '${CurrencyTextField.formatCents(slices[i].totalCents)} '
+                                    '${AppStrings.currencySymbol}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    PercentFormatter.formatShare(
+                                      slices[i].totalCents,
+                                      total,
+                                    ),
+                                    maxLines: 1,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],

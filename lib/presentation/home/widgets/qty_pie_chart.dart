@@ -1,16 +1,19 @@
 /// SPoT widget: πίτα ποσοτήτων με legend δεξιά (§2.1 · 29-09-2026 — μετρικές).
 ///
 /// Reuse `Pie3dPainter` (fractions — ο ζωγράφος δεν ξέρει €) + palette
-/// (`Pie3dChart.sliceColors`, dark-safe §1.5). Legend με `formatQuantity` +
-/// συντομογραφία + γραμμή συνόλου (Q6). Στενό container ή τεράστια κλίμακα
-/// → fallback πίνακας (pattern `Pie3dChart`, §1.4).
+/// (`AppColors.pieSliceColor`, dark-safe §1.5). Legend με `formatQuantity` +
+/// συντομογραφία + ποσοστό `PercentFormatter` + γραμμή συνόλου (Q6). Στενό
+/// container ή τεράστια κλίμακα → fallback πίνακας με dot/ποσοστό (pattern
+/// `Pie3dChart`, §1.4).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../data/models/chart_totals.dart';
+import '../../shared/percent_formatter.dart';
 import '../../shared/quantity_text_field.dart';
 import 'pie_3d_chart.dart';
 
@@ -42,7 +45,18 @@ class QtyPieChart extends StatelessWidget {
     final total = slices.fold<double>(0, (acc, s) => acc + s.qty);
     if (total <= 0) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final colors = Pie3dChart.sliceColors(theme.colorScheme);
+    final brightness = theme.colorScheme.brightness;
+    // Ένα χρώμα ανά φέτα από SPoT `AppColors` — «Λοιπά» στην τελευταία
+    // φέτα με το SPoT label (ίδιος κανόνας με την πίτα €).
+    final colors = [
+      for (var i = 0; i < slices.length; i++)
+        AppColors.pieSliceColor(
+          brightness,
+          i,
+          isOthers: i == slices.length - 1 &&
+              slices[i].label == AppStrings.othersSliceLabel,
+        ),
+    ];
     final fractions = [for (final slice in slices) slice.qty / total];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -95,7 +109,7 @@ class QtyPieChart extends StatelessWidget {
                               height: AppConstants.spacingM,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: colors[i % colors.length],
+                                color: colors[i],
                               ),
                             ),
                             const SizedBox(width: AppConstants.spacingS),
@@ -109,13 +123,31 @@ class QtyPieChart extends StatelessWidget {
                             ),
                             const SizedBox(width: AppConstants.spacingS),
                             Flexible(
-                              child: Text(
-                                '${QuantityTextField.formatQuantity(slices[i].qty)} '
-                                '$unitAbbreviation',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.titleSmall,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '${QuantityTextField.formatQuantity(slices[i].qty)} '
+                                    '$unitAbbreviation',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    PercentFormatter.formatShare(
+                                      slices[i].qty,
+                                      total,
+                                    ),
+                                    maxLines: 1,
+                                    textAlign: TextAlign.end,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -169,6 +201,16 @@ class _QtyFallbackTable extends StatelessWidget {
     final theme = Theme.of(context);
     if (slices.isEmpty) return const SizedBox.shrink();
     final total = slices.fold<double>(0, (acc, s) => acc + s.qty);
+    final brightness = theme.colorScheme.brightness;
+    final colors = [
+      for (var i = 0; i < slices.length; i++)
+        AppColors.pieSliceColor(
+          brightness,
+          i,
+          isOthers: i == slices.length - 1 &&
+              slices[i].label == AppStrings.othersSliceLabel,
+        ),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,6 +219,15 @@ class _QtyFallbackTable extends StatelessWidget {
           if (i > 0) const Divider(height: AppConstants.listDividerHeight),
           Row(
             children: [
+              Container(
+                width: AppConstants.spacingM,
+                height: AppConstants.spacingM,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors[i],
+                ),
+              ),
+              const SizedBox(width: AppConstants.spacingS),
               Expanded(
                 child: Text(
                   slices[i].label,
@@ -186,10 +237,29 @@ class _QtyFallbackTable extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppConstants.spacingS),
-              Text(
-                '${QuantityTextField.formatQuantity(slices[i].qty)} '
-                '$unitAbbreviation',
-                style: theme.textTheme.titleSmall,
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${QuantityTextField.formatQuantity(slices[i].qty)} '
+                      '$unitAbbreviation',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      PercentFormatter.formatShare(slices[i].qty, total),
+                      maxLines: 1,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

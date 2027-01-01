@@ -9,7 +9,7 @@
 /// χωρίς user action). `AsyncValue` states με hasError-priority (Ε2).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';

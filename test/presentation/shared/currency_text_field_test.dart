@@ -4,7 +4,7 @@
 /// Test IDs: B5α-CSF1..N.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:times/presentation/shared/currency_text_field.dart';
 import 'package:times/core/constants/app_constants.dart';

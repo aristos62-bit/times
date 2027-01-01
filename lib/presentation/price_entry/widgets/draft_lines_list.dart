@@ -14,7 +14,7 @@
 /// Κάθε γραμμή ανεξάρτητη — ίδιο είδος σε πολλές γραμμές ΕΠΙΤΡΕΠΕΤΑΙ (§2.2:237). Διαγραφή ανά γραμμή (index).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';

@@ -7,7 +7,7 @@
 /// Προσβασιμότητα (§1.6): tooltips στα εικονίδια (semantics δωρεάν).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_messages.dart';
 import '../../core/constants/app_strings.dart';

@@ -121,6 +121,11 @@ void main() {
       expect(AppConstants.quantityDecimalDigits, 3);
     });
 
+    test('percentDecimalDigits = 1 (ποσοστό φέτας, v6)', () {
+      expect(AppConstants.percentDecimalDigits, 1);
+      expect(AppConstants.percentDecimalDigits, greaterThan(0));
+    });
+
     test('defaultReceiptQuantity = 1.0 (αρχική ποσότητα γραμμής)', () {
       expect(AppConstants.defaultReceiptQuantity, 1.0);
     });
@@ -282,6 +287,18 @@ void main() {
       expect(AppConstants.pieDepthRatio, lessThanOrEqualTo(1));
       expect(AppConstants.pieTiltRatio, greaterThan(0));
       expect(AppConstants.pieTiltRatio, lessThanOrEqualTo(1));
+    });
+
+    test('pieHorizontalFitRatio = 0.92 + pieVerticalFitRatio = 0.96 (v6)', () {
+      expect(AppConstants.pieHorizontalFitRatio, 0.92);
+      expect(AppConstants.pieVerticalFitRatio, 0.96);
+    });
+
+    test('pie fit ratios invariants: κλάσματα (0, 1]', () {
+      expect(AppConstants.pieHorizontalFitRatio, greaterThan(0));
+      expect(AppConstants.pieHorizontalFitRatio, lessThanOrEqualTo(1));
+      expect(AppConstants.pieVerticalFitRatio, greaterThan(0));
+      expect(AppConstants.pieVerticalFitRatio, lessThanOrEqualTo(1));
     });
 
     // ─── Backup (§2.3) ───────────────────────────────────────────────────────

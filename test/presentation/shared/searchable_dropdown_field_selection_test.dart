@@ -2,7 +2,7 @@
 /// `onChanged` (Φάση 3, Βήμα 5ε-1 / Βήμα 21 · §2.4). Pure family χωρίς DB.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

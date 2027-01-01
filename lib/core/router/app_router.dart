@@ -8,7 +8,7 @@
 /// Οι paths/names ΕΡΧΟΝΤΑΙ από το SPoT `AppRoutes` — ποτέ raw strings (§1.1:33).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../presentation/home/home_page.dart';

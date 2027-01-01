@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Material εκτός SDK (από Flutter 3.47 — deprecated το package:flutter/material.dart).
+  # Migration 01-01-2027 (new_material_fix.md): imports + delegates από εδώ.
+  material_ui: ^1.13.0
   # Ελληνικό UI (§0 DESIGN "Γλώσσα UI: Ελληνικά, μοναδική γλώσσα") —
   # localizations delegates για showDatePicker/formatMediumDate (Φάση 3 Βήμα 2).
   # Ήδη transitive στο pubspec.lock (flutter_localizations + intl 0.20.3) →

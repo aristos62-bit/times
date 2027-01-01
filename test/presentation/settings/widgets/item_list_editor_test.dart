@@ -5,7 +5,7 @@
 /// Timing idiom `item_search_field_test` (debounce 300ms + runAsync 150ms).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

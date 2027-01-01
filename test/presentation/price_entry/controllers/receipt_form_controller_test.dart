@@ -10,7 +10,7 @@
 /// Οι logs επαληθεύονται με `AppLogger.testSink` (pattern app_feedback_test).
 library;
 
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

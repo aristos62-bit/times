@@ -8,7 +8,7 @@
 /// (ScaffoldMessenger caveat, §2.4). Dumb function: καθόλου state/logging.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/utils/app_feedback.dart';

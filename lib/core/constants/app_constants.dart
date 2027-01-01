@@ -87,6 +87,10 @@ abstract final class AppConstants {
   // του quantity είναι REAL στο Drift.
   static const int quantityDecimalDigits = 3;
 
+  // Πόσα δεκαδικά δείχνει το ποσοστό συμμετοχής φέτας πίτας (§2.1, v6
+  // 01-01-2027). ΜΟΝΟ formatting (PercentFormatter.formatShare).
+  static const int percentDecimalDigits = 1;
+
   // Default ποσότητα όταν ανοίγει νέα γραμμή απόδειξης.
   static const double defaultReceiptQuantity = 1.0;
 
@@ -296,6 +300,11 @@ abstract final class AppConstants {
 
   // Κατακόρυφη συμπίεση της πίτας (κλάσμα του πλάτους): tilt-εφέ βάθους.
   static const double pieTiltRatio = 0.5;
+
+  // Fit πίτας μέσα στο canvas (§2.1, v6 01-01-2027): οριζόντια περιθώρια
+  // 4% ανά πλευρά (0.92) και κατακόρυφο συνολικό εύρος depth + 2·ry ≤ 0.96·h.
+  static const double pieHorizontalFitRatio = 0.92;
+  static const double pieVerticalFitRatio = 0.96;
 
   // ─── Backup (§2.3 DESIGN) ──────────────────────────────────────────────────
   // Pattern ονομασίας αρχείων backup — βλ. DESIGN.md §2.3.
