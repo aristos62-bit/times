@@ -114,9 +114,12 @@
 | 94 | [Migration Material εκτός SDK (`material_ui`) + Android toolchain](oldsessions/2027-01-01_material_ui.md) | 01-01-2027 | Κλειστό | 117 imports `flutter/material` → `material_ui` (`dart fix`) + 16 αφαιρέσεις `flutter_localizations` import · `material_ui ^1.13.0` → 1.14.0 · Android AGP 9.3.1 / Kotlin 2.4.20 / Gradle 9.5.0 (απαίτηση Flutter 3.50.3) · **144 info → 0/0/0** · **1639/1639** ✓ · apk debug + windows release ✅ · web ❌ προϋπάρχον (sqlite3/ffi) · χωρίς fork dependency |
 | 95 | [Πίτες v6: ποσοστά συμμετοχής, παλέτα 10+ουδέτερο, fit γεωμετρίας](oldsessions/2027-01-01_pie_percent.md) | 01-01-2027 | Κλειστό | `AppColors` 10+ουδέτερο + `pieSliceColor` resolver · `PercentFormatter.formatShare` (`percentDecimalDigits=1`, `<0,1%`/cap `99,9%`/clamp) · `Pie3dPainter.layoutOf` + clip + `listEquals` + fit ratios 0.92/0.96 · legend/fallback % + dot · 4 σημεία, καμία αλλαγή SQL/providers · **analyze 0** · **1666/1666** ✓ (+27) |
 | 96 | [Docs alignment: README/DESIGN/oldsessions/archive](oldsessions/2027-01-01_docs_align.md) | 01-01-2027 | Κλειστό | README (πίτες/γραμμές, 1666/1666, βιομετρικά, `material_ui`) · DESIGN (Web εκτός, παλέτα/ποσοστά/fit, defaults 7) · oldsessions (#79 workflow ✓, #67, φάση, #94) · CORRECTION Κεφ. 94 + orphan Κεφ. 68 · v2 banner · μόνο docs |
+| 97 | [Docs policy: DESIGN μόνο αρχιτεκτονική, README για χρήστες](oldsessions/2027-01-01_docs_policy.md) | 01-01-2027 | Κλειστό | `AGENTS.md`: εξαίρεση `DESIGN.md` από 500 γραμμές + DESIGN μόνο αρχιτεκτονική + README μόνο χρήστες · `DESIGN.md` επαναφορά στο `0a71b71` (καμία αλλαγή αρχιτεκτονικής) · `README.md` σύντομο (δομή/λειτουργικότητα) · CORRECTION Κεφ. 96 · backup `backups/2027-01-01_docs_policy/` |
 ---
 
 ## ΤΡΕΧΟΥΣΑ ΚΑΤΑΣΤΑΣΗ (ΣΥΝΟΨΗ)
+
+- **Docs policy (01-01-2027) ΟΛΟΚΛΗΡΩΘΗΚΕ** (row #97): `DESIGN.md` εξαίρεση από όριο 500 γραμμών + μόνο αλλαγές αρχιτεκτονικής · διορθώσεις/βελτιώσεις/προσθήκες μόνο `oldsessions.md` · `README.md` μόνο λίγα λόγια χρηστών (δομή/λειτουργικότητα) · `DESIGN.md` επαναφορά στο `0a71b71` · CORRECTION Κεφ. 96 · backup `backups/2027-01-01_docs_policy/`.
 
 - **Docs alignment (01-01-2027) ΟΛΟΚΛΗΡΩΘΗΚΕ** (row #96): README (πίτες/γραμμές, 1666/1666, permissions/biometrics, material_ui) · DESIGN (Web εκτός, εξαίρεση παλέτας §1.5, ποσοστά/παλέτα/fit §2.1, `PercentFormatter` §2.4, defaults 7/1-7, dependencies) · oldsessions (#79 ✓ workflow, #67/open, τρέχουσα φάση, #94 status, CORRECTION Κεφ. 94 + orphan Κεφ. 68) · v2 banner · backup `backups/2027-01-01_docs_align/`.
 

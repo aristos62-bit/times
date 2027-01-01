@@ -10,7 +10,7 @@
 |---|---|
 | Όνομα εφαρμογής | **Τιμές** (διεθνές/τεχνικό όνομα: `Times`) |
 | Σκοπός | Προσωπική καταγραφή αγορών/αποδείξεων, παρακολούθηση τιμών ειδών ανά προμηθευτή, στατιστικά και συγκρίσεις τιμών στον χρόνο |
-| Πλατφόρμα | Flutter/Dart — Android, iOS, Windows (desktop) · Web εκτός υποστήριξης προς το παρόν (`dart:ffi`/sqlite3, Κεφ. 94) |
+| Πλατφόρμα | Flutter/Dart — Android, iOS, Windows (desktop), Web (προαιρετικά αργότερα) |
 | Γλώσσα UI | Ελληνικά (μοναδική γλώσσα, μέσω SPoT strings — όχι hardcoded) |
 | Βάση δεδομένων | SQLite μέσω **Drift** (type-safe ORM, ενεργά συντηρούμενο, αντικαθιστά το εγκαταλελειμμένο Isar) |
 | State management | Riverpod · **StreamProvider / AsyncNotifier όταν το state εξαρτάται από async πηγή (DB/stream)** — ό,τι χρειάζεται real-time · **plain Notifier όταν το state είναι καθαρά τοπικό/σύγχρονο**, με τα async actions σημειωμένα μέσα στο state (π.χ. `isSaving` flag) |
@@ -71,7 +71,7 @@
 
 5. **Θέμα**
    - `ThemeMode.system` ως προεπιλογή, με δυνατότητα override από τον χρήστη (Light/Dark/Auto) αποθηκευμένη τοπικά (SharedPreferences).
-   - Όλα τα χρώματα από `ColorScheme` (εξαίρεση: SPoT παλέτα πιτών `AppColors.pieSliceColors*` 10 light/dark + ουδέτερα «Λοιπά» + resolver `pieSliceColor`, §2.1), ποτέ raw `Color(0xFF...)` μέσα σε widgets.
+   - Όλα τα χρώματα από `ColorScheme`, ποτέ raw `Color(0xFF...)` μέσα σε widgets.
 
 6. **Προσβασιμότητα**: `Semantics` labels σε όλα τα interactive στοιχεία (πεδία, κουμπιά, dropdowns), ιδίως στη φόρμα εισαγωγής τιμών.
 
@@ -144,13 +144,7 @@ presentation/<screen>/
 - 3D = εφέ βάθους (tilt + πάχος φέτας, custom painter `Pie3dPainter`,
   0 νέα packages). Labels ΠΑΝΤΑ δεξιά της πίτας (custom
   legend-στήλη, όχι overlay — αποφυγή κοψίματος §1.4). Ο painter δέχεται
-  fractions — αγνωστικός €/ποσότητας. Γεωμετρία fit:
-  `Pie3dPainter.layoutOf` (`pieHorizontalFitRatio` 0.92 / `pieVerticalFitRatio`
-  0.96, clip στο canvas, `listEquals` στο repaint). Ποσοστά συμμετοχής
-  (`PercentFormatter.formatShare`, `percentDecimalDigits=1`, κόμμα, `<0,1%`,
-  cap `99,9%`, clamp `100,0%`) ως 2η γραμμή σε legend/fallback tables +
-  χρωματική κουκκίδα. Παλέτα: `AppColors.pieSliceColors*` 10 light/dark +
-  ουδέτερα «Λοιπά» + `pieSliceColor(Brightness, index, {isOthers})`.
+  fractions — αγνωστικός €/ποσότητας.
 - Άθροιση στο SQL (`SUM(lineTotalCents) GROUP BY`, top-10 με
   `ORDER BY SUM DESC LIMIT 10`) — ποτέ φόρτωμα γραμμών σε Dart·
   streams (όχι futures) → auto-refresh μετά από save.
@@ -198,7 +192,7 @@ presentation/home/
 │   ├── home_chart_config.dart         -- Freezed: ανά γράφημα {visible, order, period} (7 entries)
 │   └── annual_purchases_filter.dart   -- Freezed: {supplierId, categoryId, subCategoryId, itemGroupId}
 └── widgets/
-    ├── pie_3d_chart.dart              -- generic πίτα 3D-εφέ + legend δεξιά + ποσοστά + auto-size/προσαρμογή
+    ├── pie_3d_chart.dart              -- generic πίτα 3D-εφέ + legend δεξιά + auto-size
     ├── home_chart_card.dart           -- τίτλος + period selector + AsyncValue states
     ├── chart_state_views.dart         -- shared skeleton/error
     ├── qty_pie_chart.dart             -- πίτα ποσοτήτων + legend (reuse painter)
@@ -210,7 +204,7 @@ presentation/home/
     ├── annual_purchases_filter_bar.dart -- 4 SearchableDropdownField σε αλυσίδα + reset (epoch στα keys)
     ├── annual_purchases_chart.dart    -- γραμμή 3D (smooth κάμπυλη) + οριζόντιο scroll + Scrollbar
     ├── home_customization_section.dart -- «Προσαρμογή Οθόνης» (visibility/period/order)
-    └── chart_fallback_table.dart      -- στενό container safety net (πίτες/πορεία) + dot/ποσοστά
+    └── chart_fallback_table.dart      -- στενό container safety net (πίτες/πορεία)
 ```
 - Trend-line + bar σύγκρισης + global `period_filter_bar`/`category_filter_chip` → **εκτός scope** (ρητό).
 
@@ -228,7 +222,7 @@ presentation/home/
 
 **Προβλέψεις/παγίδες που αποφεύγουμε ρητά**
 - Jank: τοπικό `Consumer` ανά κάρτα (όχι rebuild σελίδας σε αλλαγή φίλτρου — §2.1Perf).
-- Πλήθος φετών: top-N + «Λοιπά» (όρια SPoT: pieMaxSlices — suppliers/κατηγορίες/υποκατηγορίες/τμήματα top 8+Λοιπά, είδη top 10+Λοιπά)· χρώματα από SPoT `AppColors.pieSliceColors*` 10 light/dark + ουδέτερα «Λοιπά» (`pieSliceColor`, dark-safe, §1.5).
+- Πλήθος φετών: top-N + «Λοιπά» (όρια SPoT: pieMaxSlices — suppliers/κατηγορίες/υποκατηγορίες/τμήματα top 8+Λοιπά, είδη top 10+Λοιπά)· χρώματα από `ColorScheme` palette (dark-safe, §1.5).
 - Στενό container → fallback πίνακας (όχι overflow/μικροσκοπική πίτα — §1.4 + §4). Εξαίρεση: η ετήσια πορεία ΔΕΝ πέφτει σε πίνακα — κρατά σταθερό διάστημα μηνών και σκρολάρει οριζόντια (ίδια δεδομένα σε κάθε συσκευή).
 - Custom range: from≤to + SPoT όρια (`datePickerFirstYear/LastYear`)· άδειο/άκυρο → empty msg, όχι crash.
 
@@ -416,7 +410,6 @@ presentation/settings/
 |---|---|---|
 | `SearchableDropdownField` | Γενικό dropdown με αναζήτηση + slot για "+" νέο | Προμηθευτής, Κατηγορία, Υποκατηγορία, Τμήμα (η μονάδα γραμμής κλειδώθηκε — banner, §2.2) |
 | `ConfirmDialog` | Γενικό επιβεβαιωτικό: `showConfirmDialog` → `Future<bool?>` (true/false/`null`=dismiss)· SPoT defaults («Επιβεβαίωση», «Ναι»/«Ακύρωση»)· `isDestructive` (error styling) για διαγραφές· responsive §1.4 | Διαγραφή, Restore, έξοδος με unsaved data |
-| `PercentFormatter` | SPoT μορφοποίηση ποσοστού συμμετοχής (`formatShare`, 1 δεκαδικό, `<0,1%`/cap/clamp) | Legends/fallback πιτών |
 | `DeleteGateButton` | Κουμπί πύλης διαγραφής (§2.3:275): ενεργό/greyed+tooltip/retry — dumb, ο γονέας περνά `AsyncValue`s | Tree editor, supplier editor |
 | `runControllerOp` | Helper controller-op → feedback (ok/success, error/snackbar, DB/`userMessage`) — SPoT του pattern (§2.3 editors) | Tree editor, supplier editor |
 | `CurrencyTextField` | Input formatter με `priceDecimalDigits`, εμφανίζει €, μετατρέπει σε cents στο submit · προαιρετικό `errorText` | Τιμή στη Φάση 3 |
@@ -513,7 +506,7 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 > Κάθε φάση κλείνει μόνο όταν: (α) ο κώδικας λειτουργεί, (β) τα tests της φάσης περνάνε, (γ) το DESIGN.md ενημερώνεται, (δ) έχεις δώσει ρητό OK.
 
 ### Φάση 0 — Θεμελίωση Project
-1. Δημιουργία Flutter project, ρύθμιση `pubspec.yaml` (Drift, Riverpod, GoRouter, shared_preferences, file_picker + path_provider + sqlite3 για backup, `excel`/`pdf` για export στατιστικών, `local_auth` για κλείδωμα εφαρμογής, `material_ui` για Material εκτός SDK).
+1. Δημιουργία Flutter project, ρύθμιση `pubspec.yaml` (Drift, Riverpod, GoRouter, shared_preferences, file_picker + path_provider + sqlite3 για backup, `excel`/`pdf` για export στατιστικών, `local_auth` για κλείδωμα εφαρμογής).
 2. Ορισμός branding: όνομα app, package id, εικονίδιο, splash screen, χρωματική παλέτα.
 3. Δημιουργία δομής φακέλων (§1.2) με κενά αρχεία-σκελετούς.
 4. SPoT σκελετοί (`lib/core/`): `app_constants.dart`, `app_strings.dart`, `app_messages.dart`, `app_errors.dart`, `app_enums.dart`, `app_theme.dart`, `app_colors.dart`, `app_routes.dart`, `app_exceptions.dart`.
@@ -566,7 +559,7 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 ### Φάση 5 — Κεντρική Σελίδα (5 πίτες 3D-εφέ + 2 γραμμές + στατιστικά)
 1. DAO aggregations (`SUM(lineTotalCents) GROUP BY` + TOP 10, §3) → repos (error-mapping) → 5 stream families (auto-refresh).
 2. 5 pie cards (supplier/category/subCategory/itemGroup/top-10) με per-chart περίοδο (Η/Ε/Μ/Ε/προσαρμοσμένο, default Μήνας) + custom 3D-εφέ painter (0 νέα packages) + labels δεξιά + auto-size (`LayoutBuilder`) + fallback πίνακα σε στενά (§1.4).
-3. «Προσαρμογή Οθόνης» τελευταία γραμμή (ορατότητα/περίοδος/σειρά ανά γράφημα, persisted SharedPreferences, defaults 7-ορατά/Μήνας/1-2-3-4-5-6-7).
+3. «Προσαρμογή Οθόνης» τελευταία γραμμή (ορατότητα/περίοδος/σειρά ανά γράφημα, persisted SharedPreferences, defaults 6-ορατά/Μήνας/1-2-3-4-5-6).
 4. Unit tests (aggregations, config controller, validators ορίων) + widget tests (states/responsive 3 μεγέθη/dark/semantics)· 0 golden tests (brittle cross-platform).
 5. 6η κάρτα «Πορεία τιμής» (γραμμή §2.1): `ReceiptLineDao.watchItemHistory` + repo passthrough + `itemTrendProvider` (autoDispose family, split μονάδας + cap) + `selectedTrendItemProvider` (persisted) + custom line painter (0 packages) + Προσαρμογή (6η γραμμή αυτόματα).
 6. Ενότητα «Στατιστικά» (§2.3): καρτέλα είδους + export Excel/PDF (deps `excel`/`pdf` + Noto fonts, `BackupFilePicker` reuse, tag `stats`).
