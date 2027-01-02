@@ -97,3 +97,28 @@
   `receipt_form_controller.dart`, `price_entry_page.dart`,
   `item_management_controller.dart`, `app_messages_test.dart`, `DESIGN.md`,
   `oldsessions.md`, `error_list.md` (πριν τα edits).
+
+## Device test (POCO X3 `9593c01e`)
+
+- Release APK (`flutter build apk --release --no-pub`) · fixture SQLite v5
+  (`Milk`/`Market`/`Τεμάχιο`) μέσω Επαναφοράς αντιγράφου.
+- Σενάρια (όλα OK):
+  - Προσθήκη γραμμής `Milk 1 τεμ · 2,00 €` + προμηθευτής `Market` → force-stop
+    → relaunch → tab «Εισαγωγή»: επανήλθαν προμηθευτής + γραμμή + SnackBar
+    «Το καλάθι επανήλθε από το προσχέδιο».
+  - Exit-confirm «Ναι» (system back με γραμμές) → φόρμα κενή· force-stop →
+    relaunch: κενή φόρμα, κανένα SnackBar (το προσχέδιο σβήστηκε).
+  - Επαναφορά αντιγράφου με γραμμή στο καλάθι → μετά την επαναφορά η φόρμα
+    είναι κενή χωρίς SnackBar (το προσχέδιο σβήστηκε).
+  - Διαγραφή είδους `Milk` από Ρυθμίσεις → η γραμμή αφαιρέθηκε από το καλάθι
+    («Δεν υπάρχουν γραμμές ακόμα») + μήνυμα διαγραφής.
+  - Αποθήκευση απόδειξης #1 → φόρμα κενή· force-stop → relaunch: κενή φόρμα,
+    κανένα SnackBar (το προσχέδιο σβήστηκε · η απόδειξη #1 παραμένει 2,00 €).
+  - Edit mode (άνοιγμα απόδειξης #1 + αφαίρεση γραμμής) → force-stop →
+    relaunch: κενή νέα φόρμα, κανένα SnackBar (edit mode ΔΕΝ γράφει προσχέδιο
+    · η απόδειξη #1 ακέραιη).
+- Logcat: 0 `FATAL` / `E/flutter` / `ANR`.
+- Cleanup: διαγραφή fixture από `/sdcard/Download` + screenshots `/sdcard/s*.png`
+  · `pm clear com.app.times` · επανεγκατάσταση `original-base.apk` (version
+  1.0.0) · ρυθμίσεις συσκευής αμετάβλητες (auto_time=1, auto_time_zone=1,
+  Europe/Athens, font_scale=1.0) · διαγραφή `device test/`.
