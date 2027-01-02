@@ -398,7 +398,7 @@ presentation/settings/
 **Backup/Restore — αναλυτική ροή**
 1. **Export**: tap → snapshot μέσω `VACUUM INTO` temp αρχείου (WAL-safe) → bytes → `file_picker` save dialog (`saveFile(fileName, bytes)`, προτεινόμενο filename από `AppConstants.backupFileNamePattern` + timestamp) → `AppFeedback.showSuccess`. ΠΟΤΕ γραφή στο `backups/` του project (μόνο αρχεία βημάτων).
 2. **Εξαγωγή καταλόγου**: 3ο κουμπί στο `Wrap` (`OutlinedButton`, ίδιο `isWorking` guard) → `BackupRestoreController.exportCatalog()` (one-shot `.first` reads 5 repos + pure `buildCategoryTreeNodes` SPoT + `CatalogExportService.buildCatalogExcelBytes`, 1 γραμμή/είδος με πλήρη διαδρομή + κενά κλαδιά) → save dialog (`times_catalog_*` + timestamp) → `AppMessages.catalogExported`. Ακύρωση → no-op· σφάλμα → `CatalogExportException` (`LogTag.backup`).
-3. **Restore**: tap → επιλογή αρχείου → **validation ΠΡΙΝ από οτιδήποτε** (SQLite header magic + `user_version` == schema §3 (strict) + αναμενόμενοι πίνακες + στήλες ανά πίνακα (`expectedColumns`) + πλήρες `integrity_check`) → αν άκυρο, error χωρίς αλλαγή.
+3. **Restore**: tap → επιλογή αρχείου → **validation ΠΡΙΝ από οτιδήποτε** (SQLite header magic + `user_version` από `minRestorableSchemaVersion` (v4) έως το τρέχον schema §3 — παλαιότερο αναβαθμίζεται από το `onUpgrade` στο άνοιγμα + αναμενόμενοι πίνακες + στήλες ανά πίνακα (`expectedColumns`) + πλήρες `integrity_check`) → αν άκυρο, error χωρίς αλλαγή.
 4. Αν έγκυρο → **confirm dialog** με ρητή προειδοποίηση αντικατάστασης → OK → **υποχρεωτικό auto-backup** τρέχουσας βάσης (safety net · retention: μετά από επιτυχημένο restore κρατιούνται τα `autoBackupRetentionCount`=5 νεότερα, τα παλιότερα σβήνονται) → `closeSafely()` (idempotent) → αντικατάσταση αρχείου (copy σε temp ίδιου dir + rename, όχι copy — crash δεν αφήνει μισό αρχείο · καθαρισμός stale sidecars `-wal`/`-shm`/`-journal`, best-effort, μετά το rename) → με αποτυχία: best-effort rollback από το auto-backup + rethrow → ΠΑΝΤΑ **restart providers** (`ref.invalidate(appDatabaseProvider)`) + reset φορμών, ώστε όλο το UI να διαβάσει τα νέα δεδομένα και η εφαρμογή να μην μένει ποτέ με κλειστή βάση.
 5. **Android Auto Backup ΑΠΕΝΕΡΓΟΠΟΙΗΜΕΝΟ** (`android:allowBackup="false"` στο manifest): το cloud restore θα επανέφερε ασύμβατη παλιά βάση μετά από reinstall — το μόνο αντίγραφο είναι το in-app export.
 
@@ -497,7 +497,7 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 - Σημ.: τα `UNIQUE` σε `normalizedName` δημιουργούν αυτόματα δικό τους index — **δεν** προστίθενται ξεχωριστά indexes σ' αυτά τα columns. Ρητά indexes βάσει σχήματος (v5): `ReceiptLine.itemId` (στατιστικά) + `ReceiptLine.receiptId` (λίστα γραμμών/CASCADE) + `Receipt.date` (period queries) + `Receipt.supplierId` (joins/GROUP BY). Ως εκ τούτου δεν χρησιμοποιείται `@TableIndex` σε κατάλογο/προμηθευτές. Το substring `LIKE '%...%'` του §3 παραμένει full scan στο SQLite χωρίς FTS5 — αμελητέο για τον όγκο δεδομένων προσωπικής χρήσης.
 - **`PurchaseTotalsDao`** (read-only, analytics — §2.1): μηνιαία αθροίσματα `SUM(line_total_cents) GROUP BY month` με joins receipts → receipt_lines → items → item_groups → sub_categories (φίλτρα supplier/category/subCategory/itemGroup, `null` = όλα). Επιστρέφει **σπάνια** λίστα (μόνο μήνες με κίνηση)· το γέμισμα σε 12 σημεία γίνεται στο domain (`toMonthlySeries`), όχι σε SQL. `readsFrom` = όλοι οι πίνακες του join (live watch μετά από save/αλλαγή καταλόγου).
   - **Κρίσιμο (Drift 2.35)**: τα `DateTime` αποθηκεύονται ως unix seconds → το `strftime('%m', r.date, 'unixepoch', 'localtime')` χρειάζεται **και** τα δύο modifiers (χωρίς αυτά: 1970 ή μετατόπιση σε όρια DST/ζώνης).
-- **Κανόνας migration** (επαληθευμένος στην πράξη): κάθε bump = version step + test (tripwire) — ποτέ wipe, ποτέ επανεγκατάσταση. Σημ.: παλιά backups απορρίπτονται (strict validation) — fresh export μετά το update.
+- **Κανόνας migration** (επαληθευμένος στην πράξη): κάθε bump = version step + test (tripwire) — ποτέ wipe, ποτέ επανεγκατάσταση. Σημ.: δεκτά backups από v4 (`minRestorableSchemaVersion`) έως την τρέχουσα έκδοση — όσα προηγούνται του v4 απορρίπτονται· αν μελλοντικό bump αλλάξει στήλες, ο έλεγχος `expectedColumns` γίνεται ανά έκδοση.
 
 ---
 
@@ -578,7 +578,7 @@ ReceiptLine     (id, receiptId → Receipt [CASCADE], itemId → Item, unitId �
 
 > Ιστορικό: `oldsessions.md`. Τρέχουσα εικόνα — χωρίς πλήθη tests (ισχύει το τελευταίο full run στη σύνοψη του `oldsessions.md`).
 
-**Παραγωγή**: schema v5 · release signing (AAB/APK) · αντίγραφα: in-app export (παλιά backups απορρίπτονται — strict validation, fresh export μετά το update).
+**Παραγωγή**: schema v5 · release signing (AAB/APK) · αντίγραφα: in-app export (επαναφορά δεκτή από v4 έως την τρέχουσα έκδοση σχήματος — παλαιότερα απορρίπτονται).
 
 **Ποιότητα**: `flutter analyze` καθαρό · σουίτα πράσινη (τελευταίο full run βλ. `oldsessions.md`) · κανένα `.dart` >500 γρ. στο `lib/` (splits: parts + SPoT utils) · backups ανά βήμα στο `backups/`.
 

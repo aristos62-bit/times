@@ -370,12 +370,46 @@ void main() {
   });
 
   group('BackupService.validateBackupFile — έκδοση/στήλες/integrity', () {
-    test('έγκυρο snapshot v4 → ΟΚ (φρουρός false-reject)', () async {
+    test('έγκυρο snapshot τρέχουσας έκδοσης → ΟΚ (φρουρός false-reject)',
+        () async {
       final db = openFileDb('ok4.sqlite');
       final service = BackupService(db);
       final snap = '${tmpRoot.path}/ok4_snap.sqlite';
       await service.exportSnapshot(snap);
       await service.validateBackupFile(snap);
+    });
+
+    test('προηγούμενη έκδοση (4), πλήρες σχήμα χωρίς v5 indexes → ΟΚ',
+        () async {
+      final db = openFileDb('v4ok.sqlite');
+      final service = BackupService(db);
+      final snap = '${tmpRoot.path}/v4ok_snap.sqlite';
+      await service.exportSnapshot(snap);
+      final raw = sqlite3.open(snap);
+      for (final index in const [
+        'idx_receipt_lines_receipt_id',
+        'idx_receipts_date',
+        'idx_receipts_supplier_id',
+      ]) {
+        raw.execute('DROP INDEX IF EXISTS $index');
+      }
+      raw.execute('PRAGMA user_version = 4');
+      raw.close();
+      await expectLater(service.validateBackupFile(snap), completes);
+    });
+
+    test('παλαιότερη έκδοση (3), πλήρες σχήμα → Invalid', () async {
+      final db = openFileDb('v3.sqlite');
+      final service = BackupService(db);
+      final snap = '${tmpRoot.path}/v3_snap.sqlite';
+      await service.exportSnapshot(snap);
+      final raw = sqlite3.open(snap);
+      raw.execute('PRAGMA user_version = 3');
+      raw.close();
+      await expectLater(
+        service.validateBackupFile(snap),
+        throwsA(isA<InvalidBackupFileException>()),
+      );
     });
 
     test('σωστοί πίνακες, έκδοση 0 → InvalidBackupFileException', () {

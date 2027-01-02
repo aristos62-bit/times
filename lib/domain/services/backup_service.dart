@@ -29,6 +29,13 @@ final class BackupService {
 
   final AppDatabase _db;
 
+  /// Παλαιότερη έκδοση σχήματος που δέχεται η επαναφορά (baseline παραγωγής).
+  /// Τα παλιότερα αντίγραφα αναβαθμίζονται από το `onUpgrade` στο άνοιγμα.
+  /// Παλιότερη έκδοση από το baseline → invalid.
+  /// ΠΡΟΣΟΧΗ: αν μελλοντική έκδοση προσθέσει στήλες, ο έλεγχος
+  /// `expectedColumns` πρέπει να γίνει ανά έκδοση.
+  static const int minRestorableSchemaVersion = 4;
+
   /// Αναμενόμενοι πίνακες §3 (drift snake_case, 27-09-2026: 8 με
   /// `item_groups`).
   static const Set<String> expectedTables = {
@@ -195,8 +202,9 @@ final class BackupService {
 
   /// Validation υποψήφιου αρχείου ΠΡΙΝ από οτιδήποτε (§2.3: magic +
   /// έκδοση + πίνακες + στήλες + integrity, καμία αλλαγή): 1) υπάρχει
-  /// 2) SQLite magic 3) `user_version` == schema (§3 baseline v4, strict)
-  /// 4) πίνακες 5) στήλες ανά πίνακα 6) `integrity_check` — με read-only
+  /// 2) SQLite magic 3) `user_version` από `minRestorableSchemaVersion`
+  /// (v4) έως την τρέχουσα (§3) 4) πίνακες 5) στήλες ανά πίνακα
+  /// 6) `integrity_check` — με read-only
   /// probe (ποτέ drift open — θα έγραφε schema σε άδειο αρχείο).
   /// Αποτυχία → `InvalidBackupFileException` (`invalidBackupFile`).
   Future<void> validateBackupFile(String candidatePath) async {
@@ -234,18 +242,19 @@ final class BackupService {
     try {
       final probe = sqlite3.open(candidatePath, mode: OpenMode.readOnly);
       try {
-        // Έκδοση σχήματος (drift: `PRAGMA user_version` == schemaVersion).
-        // Μόνο η τρέχουσα (strict — Q1 30-09-2026): παλιό/νεότερο αντίγραφο
-        // → invalid (κανένα σιωπηλό skew στο replace).
+        // Έκδοση σχήματος (drift: `PRAGMA user_version`). Δεκτές από
+        // `minRestorableSchemaVersion` έως την τρέχουσα· νεότερη ή
+        // παλαιότερη από το baseline → invalid.
         final versionRows = probe.select('PRAGMA user_version');
         final candidateVersion = versionRows.isNotEmpty
             ? versionRows.first['user_version'] as int
             : -1;
-        if (candidateVersion != _db.schemaVersion) {
+        if (candidateVersion < minRestorableSchemaVersion ||
+            candidateVersion > _db.schemaVersion) {
           AppLogger.info(
             LogTag.backup,
             'Ασυμβίβαστη έκδοση αντιγράφου: $candidateVersion '
-            '(αναμενόμενη ${_db.schemaVersion})',
+            '(δεκτές $minRestorableSchemaVersion–${_db.schemaVersion})',
           );
           throw const InvalidBackupFileException();
         }
