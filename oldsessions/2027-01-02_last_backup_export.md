@@ -33,8 +33,30 @@ UI/widgets, `exportCatalog`, `BackupService`, DB/schema, `_FailingChartRepositor
 
 ## Device test (POCO X3 · `9593c01e` · 02-01-2027)
 
-(εκκρεμεί — θα ενημερωθεί μετά το build στη συσκευή)
+- Release build: `flutter build apk --release --no-pub` → `app-release.apk`
+  (68.9MB), `adb install -r` πάνω στην υπάρχουσα εγκατάσταση (backup αρχικού
+  APK `original-base.apk` πριν το install-over).
+- **Εξαγωγή αντιγράφου**: Ρυθμίσεις → scroll → «Αντίγραφα ασφαλείας» →
+  «Εξαγωγή αντιγράφου» → system picker «Λήψεις» με προτεινόμενο όνομα
+  `times_backup_20270102_115511.sqlite` → «ΑΠΟΘΗΚΕΥΣΗ» → επιστροφή στην app
+  χωρίς σφάλμα· το αρχείο γράφτηκε στο `/sdcard/Download` (94.208 bytes,
+  header `SQLite format 3`) ✓.
+- **Ακύρωση picker μετά από επιτυχημένη εξαγωγή**: δεύτερο tap «Εξαγωγή
+  αντιγράφου» → back → επιστροφή στην app χωρίς νέο αρχείο και χωρίς σφάλμα ✓.
+- Σημείωση: η άμεση επιθεώρηση του `shared_prefs` στη συσκευή δεν είναι
+  εφικτή (release `not debuggable`, `allowBackup=false`) — η αποθήκευση/
+  ανάγνωση της ημερομηνίας καλύπτεται από τα unit/integration tests
+  (`last_backup_export_test.dart` 5/5 + `backup_restore_controller_test.dart`).
+- logcat: κανένα `FATAL`/`E/flutter`/ANR για το `com.app.times` ✓.
+- **Καθαρισμός/επαναφορά**: αφαίρεση `/sdcard/Download/times_backup_20270102_115511.sqlite`,
+  force-stop + `pm clear com.app.times` + επανεγκατάσταση αρχικού APK
+  (`original-base.apk`) → κενή αρχική κατάσταση («Δεν υπάρχουν καταχωρημένες
+  τιμές για αυτή την περίοδο») ✓· ρυθμίσεις συσκευής αμετάβλητες
+  (`auto_time=1`, `auto_time_zone=1`, `Europe/Athens`, `font_scale=1.0`,
+  night yes, rotation 1/0) ✓· διαγραφή τοπικού `device test/` ✓· επιστροφή
+  στον launcher ✓.
 
 ## Backups
 
 - `backups/2027-01-02_last_backup_export/` — 7 modified αρχεία κώδικα/tests + `oldsessions.md` πριν τα edits.
+- `backups/2027-01-02_last_backup_export_device/` — docs πριν το device test.
