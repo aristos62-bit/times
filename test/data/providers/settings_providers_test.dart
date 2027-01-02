@@ -162,4 +162,11 @@ class FailingRepository implements SettingsRepository {
   @override
   Future<void> saveAppLockEnabled(bool enabled) =>
       throw UnimplementedError('save fail');
+
+  @override
+  DateTime? readLastBackupExport() => throw UnimplementedError('read fail');
+
+  @override
+  Future<void> saveLastBackupExport(DateTime value) =>
+      throw UnimplementedError('save fail');
 }

@@ -54,4 +54,10 @@ abstract interface class SettingsRepository {
   /// Αποθηκεύει το κλείδωμα εφαρμογής στον SPoT key
   /// `AppConstants.appLockEnabledKey`.
   Future<void> saveAppLockEnabled(bool enabled);
+
+  /// Τελευταία επιτυχημένη εξαγωγή αντιγράφου (`null` = ποτέ ή άκυρη τιμή).
+  DateTime? readLastBackupExport();
+
+  /// Αποθηκεύει τη στιγμή της τελευταίας εξαγωγής.
+  Future<void> saveLastBackupExport(DateTime value);
 }

@@ -94,6 +94,9 @@ class BackupRestoreController extends Notifier<SettingsState> {
         AppLogger.info(LogTag.backup, 'Εξαγωγή ακυρώθηκε από τον χρήστη');
         return (ok: false, error: null);
       }
+      await ref
+          .read(lastBackupExportProvider.notifier)
+          .markExported(DateTime.now());
       AppLogger.info(LogTag.backup, 'Εξαγωγή ολοκληρώθηκε: $fileName');
       return (ok: true, error: null);
     } finally {

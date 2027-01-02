@@ -216,6 +216,23 @@ final class SettingsRepositoryImpl implements SettingsRepository {
     await _prefs.setBool(AppConstants.appLockEnabledKey, enabled);
   }
 
+  /// Τελευταία επιτυχημένη εξαγωγή αντιγράφου — sync memory-read·
+  /// κενή/άκυρη ISO τιμή → null (pattern `readAppLockEnabled`).
+  @override
+  DateTime? readLastBackupExport() => DateTime.tryParse(
+    _prefs.getString(AppConstants.lastBackupExportKey) ?? '',
+  );
+
+  /// Αποθηκεύει τη στιγμή της τελευταίας εξαγωγής (ISO-8601) στον SPoT key
+  /// `AppConstants.lastBackupExportKey`.
+  @override
+  Future<void> saveLastBackupExport(DateTime value) async {
+    await _prefs.setString(
+      AppConstants.lastBackupExportKey,
+      value.toIso8601String(),
+    );
+  }
+
   /// SPoT mapping περιόδου (§2.1): γράφουμε `period.name`, διαβάζουμε από
   /// τον ίδιο πίνακα — άγνωστο/κενό → `PeriodType.month` (default §2.1).
   static PeriodType _periodFromString(String? raw) =>

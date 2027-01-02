@@ -400,3 +400,35 @@ class TopItemsMetricController extends Notifier<TopItemsMetric> {
     }
   }
 }
+
+// ─── Τελευταία επιτυχημένη εξαγωγή αντιγράφου (#4α · 02-01-2027) ────────────
+
+/// Τελευταία επιτυχημένη εξαγωγή αντιγράφου (`null` = ποτέ).
+final lastBackupExportProvider =
+    NotifierProvider<LastBackupExportController, DateTime?>(
+      LastBackupExportController.new,
+    );
+
+/// Controller της τελευταίας εξαγωγής — best-effort, ποτέ throw.
+class LastBackupExportController extends Notifier<DateTime?> {
+  @override
+  DateTime? build() {
+    try {
+      return ref.read(settingsRepositoryProvider).readLastBackupExport();
+    } catch (e, s) {
+      AppLogger.error(LogTag.backup, 'Ανάγνωση τελευταίας εξαγωγής', e, s);
+      return null;
+    }
+  }
+
+  /// Ενημερώνει άμεσα το state (real-time) και αποθηκεύει.
+  Future<void> markExported(DateTime moment) async {
+    if (!ref.mounted) return;
+    state = moment;
+    try {
+      await ref.read(settingsRepositoryProvider).saveLastBackupExport(moment);
+    } catch (e, s) {
+      AppLogger.error(LogTag.backup, 'Αποθήκευση τελευταίας εξαγωγής', e, s);
+    }
+  }
+}

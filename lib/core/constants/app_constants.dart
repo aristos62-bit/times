@@ -316,4 +316,7 @@ abstract final class AppConstants {
   // restore προσθέτει ένα `auto_<ts>.sqlite` — τα παλιότερα σβήνονται
   // μετά από επιτυχημένο restore (`pruneAutoBackups`, §2.3).
   static const int autoBackupRetentionCount = 5;
+
+  // Key της SharedPreferences: τελευταία επιτυχημένη εξαγωγή (ISO-8601).
+  static const String lastBackupExportKey = 'last_backup_export';
 }

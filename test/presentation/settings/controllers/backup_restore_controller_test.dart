@@ -24,6 +24,7 @@ import 'package:times/data/local/daos/unit_dao.dart';
 import 'package:times/data/providers/backup_file_picker.dart';
 import 'package:times/data/providers/database_providers.dart';
 import 'package:times/data/providers/settings_providers.dart';
+import 'package:times/data/repositories/settings_repository.dart';
 import 'package:times/domain/services/backup_service.dart';
 import 'package:times/presentation/price_entry/controllers/receipt_form_controller.dart';
 import 'package:times/presentation/settings/controllers/backup_restore_controller.dart';
@@ -52,11 +53,27 @@ final class FakeBackupPicker implements BackupFilePicker {
   Future<String?> pickSingleFile() async => null;
 }
 
+/// Fake settings repo — μόνο η αποθήκευση της τελευταίας εξαγωγής πετάει.
+final class _FailingExportSaveRepository implements SettingsRepository {
+  @override
+  DateTime? readLastBackupExport() => null;
+
+  @override
+  Future<void> saveLastBackupExport(DateTime value) async {
+    throw StateError('save fail');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('not used');
+}
+
 void main() {
   late Directory tmpRoot;
   late AppDatabase db;
   late FakeBackupPicker picker;
   late ProviderContainer container;
+  late SharedPreferences prefs;
   var n = 0;
 
   setUpAll(() {
@@ -82,7 +99,9 @@ void main() {
     }
   });
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
     db = AppDatabase(
       executor: NativeDatabase(File('${tmpRoot.path}/c${n++}.sqlite')),
       skipSeed: true,
@@ -92,6 +111,7 @@ void main() {
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         backupFilePickerProvider.overrideWithValue(picker),
+        sharedPreferencesProvider.overrideWithValue(prefs),
       ],
     );
   });
@@ -111,6 +131,11 @@ void main() {
       expect(picker.lastFileName, endsWith('.sqlite'));
       expect(picker.lastFileName, startsWith('times_backup_'));
       expect(picker.lastBytes, isNotEmpty);
+      expect(container.read(lastBackupExportProvider), isNotNull);
+      expect(
+        container.read(settingsRepositoryProvider).readLastBackupExport(),
+        isNotNull,
+      );
       expect(
         container.read(backupRestoreControllerProvider).isWorking,
         isFalse,
@@ -124,8 +149,50 @@ void main() {
         final result = await controller().exportBackup();
         expect(result.ok, isFalse);
         expect(result.error, isNull);
+        expect(container.read(lastBackupExportProvider), isNull);
       },
     );
+
+    test(
+      'ακύρωση μετά από επιτυχημένη εξαγωγή → κρατά την προηγούμενη',
+      () async {
+        final first = await controller().exportBackup();
+        expect(first.ok, isTrue);
+        final saved = container.read(lastBackupExportProvider);
+        expect(saved, isNotNull);
+
+        picker.saveResult = false;
+        final second = await controller().exportBackup();
+
+        expect(second.ok, isFalse);
+        expect(container.read(lastBackupExportProvider), saved);
+      },
+    );
+
+    test('αποτυχία αποθήκευσης ημερομηνίας → η εξαγωγή παραμένει ok', () async {
+      final lines = <String>[];
+      AppLogger.testSink = lines.add;
+      addTearDown(AppLogger.resetTestSink);
+      final c = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          backupFilePickerProvider.overrideWithValue(picker),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          settingsRepositoryProvider.overrideWithValue(
+            _FailingExportSaveRepository(),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+
+      final result = await c
+          .read(backupRestoreControllerProvider.notifier)
+          .exportBackup();
+
+      expect(result.ok, isTrue);
+      expect(c.read(lastBackupExportProvider), isNotNull);
+      expect(lines.join('\n'), contains('Αποθήκευση τελευταίας εξαγωγής'));
+    });
 
     test(
       'σφάλμα picker → BackupCreationException (isWorking σβήνει)',
@@ -163,6 +230,7 @@ void main() {
       expect(picker.lastFileName, startsWith('times_catalog_'));
       expect(picker.lastFileName, endsWith('.xlsx'));
       expect(picker.lastBytes, isNotEmpty);
+      expect(container.read(lastBackupExportProvider), isNull);
       final excel = Excel.decodeBytes(picker.lastBytes!);
       expect(excel.tables.keys.toList(), ['Κατάλογος']);
       expect(excel.tables['Κατάλογος']!.rows, hasLength(2));
@@ -170,6 +238,18 @@ void main() {
         container.read(backupRestoreControllerProvider).isWorking,
         isFalse,
       );
+    });
+
+    test('δεν αλλάζει την ημερομηνία μετά από εξαγωγή backup', () async {
+      final backup = await controller().exportBackup();
+      expect(backup.ok, isTrue);
+      final saved = container.read(lastBackupExportProvider);
+      expect(saved, isNotNull);
+
+      final catalog = await controller().exportCatalog();
+
+      expect(catalog.ok, isTrue);
+      expect(container.read(lastBackupExportProvider), saved);
     });
 
     test('άδειος κατάλογος → headers only + ok', () async {
