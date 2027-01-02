@@ -32,8 +32,30 @@ validators, DB, `DESIGN.md`. Η αρχική ημερομηνία και το `r
 
 ## Device test (POCO X3 · `9593c01e` · 02-01-2027)
 
-(εκκρεμεί — θα ενημερωθεί μετά το build στη συσκευή)
+- Release build: `flutter build apk --release --no-pub` → `app-release.apk`
+  (68.9MB), `adb install -r` (package `com.app.times`).
+- **Θετικό σενάριο (καθαρή φόρμα)**: προσωρινή ζώνη `Pacific/Pago_Pago`
+  (`auto_time_zone=0`, τοπική ώρα `2027-01-01 22:29 SST`) → εκκίνηση app →
+  καρτέλα «Εισαγωγή» → ημερομηνία φόρμας «Παρ 1 Ιαν» (κενή φόρμα, χωρίς
+  γραμμές). Αλλαγή ζώνης σε `Europe/Athens` (`2027-01-02 11:29 EET`) με την
+  app ανοιχτή (ίδιο PID `21733`) → μετά το tick του `todayProvider` (έλεγχος
+  `11:31:07`) η ημερομηνία ενημερώθηκε μόνη της σε «Σάβ 2 Ιαν» χωρίς
+  επανεκκίνηση/ενέργεια χρήστη ✓.
+- **Αρνητικό σενάριο (χειροκίνητη επιλογή ίδιας ημέρας)**: date picker
+  («Σάβ 2 Ιαν») → ΟΚ χωρίς αλλαγή ημέρας (`_dateTouched=true`) → επιστροφή
+  ζώνης σε `Pacific/Pago_Pago` (`2027-01-01 22:31 SST`) με την app ανοιχτή
+  (ίδιο PID) → μετά από 68s η ημερομηνία έμεινε «Σάβ 2 Ιαν» ✓.
+- logcat: κανένα `FATAL`/`E/flutter`/ANR για το `com.app.times` (release
+  logs σιωπηλά) ✓.
+- **Καθαρισμός/επαναφορά**: force-stop + `pm clear com.app.times` +
+  επανεγκατάσταση αρχικού release APK (build `033b8ec`) → κενή αρχική
+  κατάσταση («Δεν υπάρχουν καταχωρημένες τιμές για αυτή την περίοδο») ✓·
+  ρυθμίσεις συσκευής αρχικές (`auto_time=1`, `auto_time_zone=1`,
+  `Europe/Athens`, `font_scale=1.0`, night yes, rotation 1/0) ✓· κανένα
+  δεδομένο/αρχείο δοκιμής στη συσκευή, διαγραφή τοπικού `device test/` ✓·
+  επιστροφή στον launcher ✓.
 
 ## Backups
 
 - `backups/2027-01-02_form_date_rollover/` — controller + `receipts_management_editor_test.dart` + `error_list.md` + `oldsessions.md` πριν το edit.
+- `backups/2027-01-02_form_date_rollover_device/` — docs πριν το device test.
