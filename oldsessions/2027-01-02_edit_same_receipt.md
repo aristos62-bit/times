@@ -80,5 +80,5 @@
   1.0.0) · ρυθμίσεις συσκευής αμετάβλητες (auto_time=1, auto_time_zone=1,
   Europe/Athens, font_scale=1.0, accelerometer_rotation=1) · διαγραφή
   `device test/`.
-- Το #8 μένει **Ανοιχτό** στο `error_list.md` έως ρητή απόφαση χρήστη για
-  κλείσιμο (κανόνας 9).
+- Το #8 **έκλεισε** στο `error_list.md` (02-01-2027) με απόφαση χρήστη
+  μετά το device test (κανόνας 9).
