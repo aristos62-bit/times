@@ -238,6 +238,11 @@ abstract final class AppConstants {
   // Key μετρικής κάρτας Top-10 (τιμή `.name` του enum, pattern themeModeKey).
   static const String topItemsMetricKey = 'top_items_metric';
 
+  // ─── Προσχέδιο καλαθιού (#5 · 02-01-2027) ─────────────────────────────────
+  // Key της SharedPreferences: προσχέδιο καλαθιού νέας απόδειξης (JSON).
+  // Σβήνεται όταν αδειάσει το καλάθι ή μετά από save/restore/έξοδο.
+  static const String cartDraftKey = 'cart_draft';
+
   // Safety cap σημείων γραμμής πορείας — πάνω από αυτό κρατιούνται τα
   // νεότερα (τεκμηριωμένο όριο προσωπικής χρήσης, §2.1 Q4).
   static const int trendMaxPoints = 200;

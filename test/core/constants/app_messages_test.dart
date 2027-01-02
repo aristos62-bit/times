@@ -212,6 +212,25 @@ void main() {
       expect(AppMessages.appLockDisabled, 'Το κλείδωμα απενεργοποιήθηκε');
     });
 
+    // ─── Προσχέδιο καλαθιού (#5 · 02-01-2027) ───────────────────────────────
+    test('cartDraftRestored = «Το καλάθι επανήλθε από το προσχέδιο» (#5)', () {
+      expect(
+        AppMessages.cartDraftRestored,
+        'Το καλάθι επανήλθε από το προσχέδιο',
+      );
+    });
+
+    test('cartDraftRestoredSkipped(count) / draftLinesRemoved(count) (#5)', () {
+      expect(
+        AppMessages.cartDraftRestoredSkipped(2),
+        'Το καλάθι επανήλθε — αφαιρέθηκαν 2 άκυρες γραμμές',
+      );
+      expect(
+        AppMessages.draftLinesRemoved(1),
+        'Αφαιρέθηκαν 1 γραμμές από το καλάθι',
+      );
+    });
+
     // ─── Καθολικός έλεγχος ποιότητας (ίδιο pattern με app_strings_test) ─────
     test('κανένα const string μη-κενό, χωρίς whitespace στα άκρα, χωρίς \\n', () {
       for (final text in _allConstStrings) {
@@ -255,4 +274,5 @@ const List<String> _allConstStrings = [
   AppMessages.appLockEnabled,
   AppMessages.appLockDisabled,
   AppMessages.catalogExported,
+  AppMessages.cartDraftRestored,
 ];

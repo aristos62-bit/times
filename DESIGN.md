@@ -238,6 +238,7 @@ presentation/price_entry/
 ├── price_entry_page.dart
 ├── controllers/
 │   ├── receipt_form_controller.dart   -- header (ημερομηνία, προμηθευτής) + λίστα draft γραμμών + save · **plain Notifier** (τοπικό/σύγχρονο state `ReceiptFormState{date, supplier, draftLines[], isSaving}`, async save σημειωμένο με `isSaving`)
+│   ├── cart_draft_coordinator.dart    -- συντονιστής προσχεδίου καλαθιού σε SharedPreferences (§2.2 «Προσχέδιο καλαθιού»)
 │   └── item_search_controller.dart    -- αναζήτηση/επιλογή είδους, ξεχωριστό γιατί έχει δικό του lifecycle (debounce, cancel) · **AsyncNotifier** (αποτελέσματα από DB/stream)
 ├── state/
 │   ├── receipt_form_state.dart        -- Freezed: date, supplier, draftLines[], isSaving
@@ -288,6 +289,14 @@ ITEM_SELECTED ──▶ κλειδωμένη μονάδα είδους (`Item.de
 2. Πατώντας "Αποθήκευση Απόδειξης": validation (§ παρακάτω) → `receipt_form_controller` καλεί repository σε **μία transaction**: insert `Receipt` + όλες οι `ReceiptLine` μαζί (atomicity — είτε όλα είτε τίποτα).
 3. Επιτυχία → `AppFeedback.showSuccess` + καθαρισμός φόρμας + refresh του `recent_receipts_list` (αυτόματο, μέσω stream).
 4. Αποτυχία (π.χ. σφάλμα βάσης) → `AppFeedback.showError`, τα draft δεδομένα **παραμένουν** στη φόρμα (δεν χάνει ό,τι έγραψε ο χρήστης).
+
+**Προσχέδιο καλαθιού (#5 · persisted state νέας απόδειξης)**
+- **Σκοπός**: το καλάθι νέας απόδειξης επιβιώνει από back/force-stop/θάνατο process (μόνο για νέες αποδείξεις — ΟΧΙ edit mode).
+- **Μοντέλο/αποθήκευση**: `data/models/cart_draft.dart` (`CartDraft` + `CartDraftLine`, JSON `version: 1`, date/supplierId/γραμμές με **ids και αριθμούς μόνο** — ονόματα/μονάδες ξαναδιαβάζονται από τη βάση· `skippedLines` display-only δεν γράφεται· αρνητικό `enteredTotalCents` → `null`). `data/repositories/cart_draft_repository.dart` + `_impl.dart` πάνω σε SharedPreferences (`AppConstants.cartDraftKey`), σειριοποιημένες εγγραφές (`_queue`), **ποτέ throw** (log `[DB][ERROR]` σε αποτυχία εγγραφής), χαλασμένο JSON σβήνεται κατά την `read()` με log `[UI][ERROR]`, `save()` με άδειες γραμμές → `clear()`. Provider: `data/providers/cart_draft_providers.dart` (`cartDraftRepositoryProvider`, singleton πάνω στο `sharedPreferencesProvider`).
+- **Συντονισμός**: `cart_draft_coordinator.dart` (ξεχωριστό αρχείο λόγω ορίου 500 γραμμών). Μετά το `build()` του `ReceiptFormController`: sync `read()` → async επίλυση ids (είδη/μονάδες/προμηθευτής) → επικύρωση κάθε γραμμής με `ReceiptValidator.validateLine` + `allowsDecimal` + όριο `maxReceiptLines` → εφαρμογή στο state + επανα-αποθήκευση «καθαρού» προσχεδίου. `_revision` generation counter: κάθε μετάλλαξη/`resetForm`/έναρξη edit ακυρώνει pending φόρτωση· `_loaded` flag ώστε όσο φορτώνει η άδεια φόρμα να ΜΗ σβήνει το προσχέδιο. Μετά το load κάθε αλλαγή (ημερομηνία/προμηθευτής/γραμμές) γράφει προσχέδιο (άδειες γραμμές → διαγραφή). `resetForm()` (exit-confirm «Ναι», save, restore, cancel edit) σβήνει το προσχέδιο· `loadReceiptForEdit` το σβήνει ΜΟΝΟ αφού πετύχει.
+- **Notices (consume-once)**: μετά την επαναφορά η `PriceEntryPage` δείχνει SnackBar — `AppMessages.cartDraftRestored` ή `cartDraftRestoredSkipped(count)` όταν παραλείφθηκαν άκυρες γραμμές· μετά από διαγραφή είδους με γραμμές στο καλάθι (`ItemManagementController.deleteItem` → `CartDraftCoordinator.removeLinesForItem`) αφαιρούνται οι γραμμές του + `AppMessages.draftLinesRemoved(count)`. Διαγραφή προμηθευτή: το `setSupplier(null)` του `supplier_management_controller` ενημερώνει το προσχέδιο.
+- **Defensive**: αν το `sharedPreferencesProvider` δεν είναι διαθέσιμο (tests χωρίς override) το sync απενεργοποιείται με log `[UI][ERROR]` — η φόρμα δουλεύει κανονικά χωρίς προσχέδιο.
+- **Κείμενα**: `AppMessages.cartDraftRestored` / `cartDraftRestoredSkipped` / `draftLinesRemoved`.
 
 **Λίστα πρόσφατων αποδείξεων (κάτω από το save)**
 - Δεδομένα: `ReceiptSummary` projection (record `{id, date, supplierName, lineCount, lineTotalCentsSum}`) από `ReceiptDao.watchSummariesByDay` (ημέρα) / `watchSummariesBetween` (εβδομάδα/μήνας, όρια `resolvePeriodRange`) — ίδιο watch query (`customSelect` + `readsFrom`) πάνω σε **stored** `lineTotalCents` (SPoT §3). Το `(priceCents * quantity).round() == 0` (π.χ. 0,01 € × 0,004) είναι **έγκυρη** γραμμή με σύνολο **0,00 €** — δεν απορρίπτεται.

@@ -22,6 +22,7 @@ import '../../../data/providers/stream_providers.dart';
 import '../../../domain/validators/name_validator.dart';
 import '../../../domain/validators/receipt_validator.dart';
 import '../state/receipt_form_state.dart';
+import 'cart_draft_coordinator.dart';
 
 /// SPoT provider της φόρμας. Όχι autoDispose (§2.2:221): το IndexedStack
 /// κρατά τη ζωντανή σελίδα σε αλλαγή tab — η επιλεγμένη ημερομηνία επιβιώνει.
@@ -35,12 +36,17 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
   /// ημέρας δεν την πειράζει. Μηδενίζεται στο `build` και στο `resetForm`.
   bool _dateTouched = false;
 
+  /// Συντονιστής προσχεδίου καλαθιού (#5) — φόρτωση/αποθήκευση/καθαρισμός.
+  late CartDraftCoordinator _draft;
+
   /// Αρχική κατάσταση: σημερινή ημερομηνία (dateOnly), χωρίς προμηθευτή.
   /// `ref.listen` (όχι `watch`): η αλλαγή ημέρας του SPoT `todayProvider`
   /// δεν ξαναχτίζει τη φόρμα — καλεί μόνο το [_onDayChanged].
   @override
   ReceiptFormState build() {
     _dateTouched = false;
+    _draft = CartDraftCoordinator(ref, (s) => state = s, () => state)
+      ..startLoad();
     ref.listen<DateTime>(todayProvider, (_, today) => _onDayChanged(today));
     return ReceiptFormState(date: DateUtils.dateOnly(DateTime.now()));
   }
@@ -79,6 +85,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
     final normalized = DateUtils.dateOnly(date);
     if (normalized == state.date) return; // ίδια μέρα → χωρίς re-notify
     state = state.copyWith(date: normalized);
+    _draft.onChanged(state);
     AppLogger.info(LogTag.ui, 'Ημερομηνία απόδειξης: ${normalized.toIso8601String()}');
   }
 
@@ -88,6 +95,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
   void setSupplier(Supplier? supplier) {
     if (state.supplier?.id == supplier?.id) return;
     state = state.copyWith(supplier: supplier);
+    _draft.onChanged(state);
     AppLogger.info(LogTag.ui, 'Επιλογή προμηθευτή: ${supplier?.name ?? '(κανένας)'}');
   }
 
@@ -124,6 +132,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
       return;
     }
     state = state.copyWith(draftLines: [...state.draftLines, line]);
+    _draft.onChanged(state);
     AppLogger.info(
       LogTag.ui,
       'Προσθήκη γραμμής: ${line.itemName} × ${line.quantity} '
@@ -144,6 +153,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
         ...state.draftLines.sublist(index + 1),
       ],
     );
+    _draft.onChanged(state);
     AppLogger.info(LogTag.ui, 'Αφαίρεση γραμμής: ${removed.itemName}');
   }
 
@@ -319,6 +329,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
   void resetForm() {
     _dateTouched = false;
     state = ReceiptFormState(date: DateUtils.dateOnly(DateTime.now()));
+    _draft.onReset();
     AppLogger.info(LogTag.ui, 'Καθαρισμός φόρμας απόδειξης');
   }
 
@@ -343,6 +354,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
   /// Επανείσοδος ενώ `isSaving` → no-op (double-tap guard, §2.4).
   Future<({bool ok, String? error})> loadReceiptForEdit(int id) async {
     if (state.isSaving) return (ok: false, error: null);
+    _draft.onEditStarted();
     state = state.copyWith(isSaving: true);
     try {
       final receiptRepo = ref.read(receiptRepositoryProvider);
@@ -393,6 +405,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
         draftLines: drafts,
         editingId: id,
       );
+      _draft.onEditLoaded();
       AppLogger.info(
         LogTag.ui,
         'Φόρτωση απόδειξης #$id για επεξεργασία (${drafts.length} γραμμές)',
@@ -479,4 +492,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
     if (created != null) setSupplier(created);
     return (supplier: created, created: true);
   }
+
+  /// Συντονιστής προσχεδίου καλαθιού (#5) — notices SnackBar/καθαρισμός.
+  CartDraftCoordinator get cartDraft => _draft;
 }

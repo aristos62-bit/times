@@ -34,6 +34,7 @@ import '../../../data/providers/database_providers.dart';
 import '../../../data/providers/settings_providers.dart';
 import '../../../domain/validators/name_validator.dart';
 import '../../price_entry/controllers/item_search_controller.dart';
+import '../../price_entry/controllers/receipt_form_controller.dart';
 import '../state/settings_state.dart';
 
 /// SPoT provider διαχείρισης ειδών — μη autoDispose (§2.2:221).
@@ -180,6 +181,9 @@ class ItemManagementController extends Notifier<SettingsState> {
     if (item != null) {
       await _refreshGuardsForGroups({item.itemGroupId});
     }
+    // Γραμμές προσχεδίου του σβησμένου είδους → αφαίρεση (#5).
+    ref.read(receiptFormControllerProvider.notifier).cartDraft
+        .removeLinesForItem(id);
     // Επιλογή του σβησμένου στο root search → αποεπιλογή.
     final search = ref.read(itemSearchControllerProvider);
     if (search.value?.selectedItem?.id == id) {

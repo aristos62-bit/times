@@ -42,6 +42,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_messages.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/logging/app_logger.dart';
+import '../../core/utils/app_feedback.dart';
 import '../shared/confirm_dialog.dart';
 import 'controllers/item_search_controller.dart';
 import 'controllers/receipt_form_controller.dart';
@@ -72,6 +73,34 @@ class _PriceEntryPageState extends ConsumerState<PriceEntryPage> {
   bool _dialogOpen = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Η φόρτωση προσχεδίου (#5) είναι async (DB) — έλεγχος και μετά το πρώτο
+    // frame (consume-once στο coordinator: κανένα διπλό SnackBar).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showDraftNotice());
+  }
+
+  /// SnackBar για επαναφορά προσχεδίου / αφαίρεση γραμμών διαγραμμένου είδους.
+  void _showDraftNotice() {
+    if (!mounted) return;
+    final draft = ref.read(receiptFormControllerProvider.notifier).cartDraft;
+    final restored = draft.takeRestoreSkipped();
+    if (restored != null) {
+      AppFeedback.showSuccess(
+        context,
+        restored == 0
+            ? AppMessages.cartDraftRestored
+            : AppMessages.cartDraftRestoredSkipped(restored),
+      );
+      return;
+    }
+    final removed = draft.takeRemovedCount();
+    if (removed > 0) {
+      AppFeedback.showSuccess(context, AppMessages.draftLinesRemoved(removed));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Watch για το `canPop`: draftLines — η προδιαγραφή §2.2:244 αφορά ΜΟΝΟ
     // draft γραμμές («μη αποθηκευμένες draftLines») — μόνος ο προμηθευτής ή
@@ -81,6 +110,8 @@ class _PriceEntryPageState extends ConsumerState<PriceEntryPage> {
     // Επαναφορά της άδειας εξόδου όταν ο χρήστης ξανα-γεμίζει τη φόρμα.
     ref.listen(receiptFormControllerProvider, (previous, next) {
       if (_allowPop && next.draftLines.isNotEmpty) _allowPop = false;
+      // SnackBar προσχεδίου (#5): μετά το frame της αλλαγής (ποτέ σε build).
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showDraftNotice());
     });
 
     // Επιλεγμένο είδος (ITEM_SELECTED §2.4) → εμφάνιση της ενότητας
