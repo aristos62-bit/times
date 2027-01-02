@@ -73,7 +73,11 @@ void main() {
     final db = inMemoryDb();
     addTearDown(db.close);
     final container = ProviderContainer.test(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        // Χωρίς real Timer (ο controller της φόρμας ακούει το todayProvider).
+        todayProvider.overrideWithBuild((ref, self) => DateTime(2026, 9, 27)),
+      ],
     );
     addTearDown(container.dispose);
     await seedTwoDays(container);

@@ -18,6 +18,7 @@ import '../../../core/utils/greek_text_normalizer.dart';
 import '../../../data/local/app_database.dart';
 import '../../../data/providers/database_providers.dart';
 import '../../../data/providers/settings_providers.dart';
+import '../../../data/providers/stream_providers.dart';
 import '../../../domain/validators/name_validator.dart';
 import '../../../domain/validators/receipt_validator.dart';
 import '../state/receipt_form_state.dart';
@@ -30,15 +31,51 @@ final receiptFormControllerProvider = NotifierProvider<ReceiptFormController,
 /// Controller της απόδειξης — header (ημερομηνία + προμηθευτής, Βήμα 3) +
 /// draft γραμμές «καλαθιού» (Βήμα 5γ) + αποθήκευση (Βήμα 5δ).
 class ReceiptFormController extends Notifier<ReceiptFormState> {
+  /// `true` όταν ο χρήστης διάλεξε ο ίδιος ημερομηνία — τότε η αλλαγή
+  /// ημέρας δεν την πειράζει. Μηδενίζεται στο `build` και στο `resetForm`.
+  bool _dateTouched = false;
+
   /// Αρχική κατάσταση: σημερινή ημερομηνία (dateOnly), χωρίς προμηθευτή.
+  /// `ref.listen` (όχι `watch`): η αλλαγή ημέρας του SPoT `todayProvider`
+  /// δεν ξαναχτίζει τη φόρμα — καλεί μόνο το [_onDayChanged].
   @override
   ReceiptFormState build() {
+    _dateTouched = false;
+    ref.listen<DateTime>(todayProvider, (_, today) => _onDayChanged(today));
     return ReceiptFormState(date: DateUtils.dateOnly(DateTime.now()));
   }
 
-  /// Ορίζει την ημερομηνία απόδειξης (από showDatePicker). Κανονικοποιεί σε
-  /// ημέρα (dateOnly) ώστε η ώρα να μην «προσγειωθεί» σε εμφάνιση/storage.
+  /// Νέα ημέρα από το `todayProvider`: ενημερώνει ΜΟΝΟ την «καθαρή» φόρμα
+  /// (χωρίς επιλογή ημερομηνίας από τον χρήστη, χωρίς αποθήκευση, χωρίς
+  /// edit mode, χωρίς προμηθευτή, χωρίς γραμμές). Σε κάθε περίπτωση
+  /// καταγράφεται τι συνέβη στο log `[UI]` (ίδιο μοτίβο με `TodayController`).
+  void _onDayChanged(DateTime today) {
+    final pristine = !_dateTouched &&
+        !state.isSaving &&
+        state.editingId == null &&
+        state.supplier == null &&
+        state.draftLines.isEmpty;
+    if (pristine && state.date != today) {
+      state = state.copyWith(date: today);
+      AppLogger.info(
+        LogTag.ui,
+        'Αλλαγή ημέρας — ημερομηνία φόρμας ενημερώθηκε: '
+        '${today.toIso8601String()}',
+      );
+      return;
+    }
+    AppLogger.info(
+      LogTag.ui,
+      'Αλλαγή ημέρας — ημερομηνία φόρμας έμεινε ως έχει',
+    );
+  }
+
+  /// Ορίζει την ημερομηνία απόδειξης (από showDatePicker) και σημειώνει ότι
+  /// την επέλεξε ο χρήστης ώστε να μη την αλλάξει η αλλαγή ημέρας.
+  /// Κανονικοποιεί σε ημέρα (dateOnly) ώστε η ώρα να μην «προσγειωθεί» σε
+  /// εμφάνιση/storage.
   void setDate(DateTime date) {
+    _dateTouched = true; // και η ίδια μέρα είναι επιλογή του χρήστη
     final normalized = DateUtils.dateOnly(date);
     if (normalized == state.date) return; // ίδια μέρα → χωρίς re-notify
     state = state.copyWith(date: normalized);
@@ -280,6 +317,7 @@ class ReceiptFormController extends Notifier<ReceiptFormState> {
   /// ημερομηνία, κανένας προμηθευτής, κενό «καλάθι», `editingId` null
   /// (επιστροφή σε δημιουργία — Φάση Α).
   void resetForm() {
+    _dateTouched = false;
     state = ReceiptFormState(date: DateUtils.dateOnly(DateTime.now()));
     AppLogger.info(LogTag.ui, 'Καθαρισμός φόρμας απόδειξης');
   }
