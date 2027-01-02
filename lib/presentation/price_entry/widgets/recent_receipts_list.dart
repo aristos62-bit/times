@@ -98,6 +98,9 @@ class RecentReceiptsList extends ConsumerWidget {
   /// Φόρτωση απόδειξης στη φόρμα για επεξεργασία (Φάση Α).
   /// Με γεμάτα drafts (άλλης απόδειξης) → confirm απόρριψης πρώτα
   /// (πνεύμα exit-confirm §2.2:244 — όχι σιωπηλή απώλεια).
+  /// Ίδια απόδειξη ήδη υπό επεξεργασία (#8): καμία επαναφόρτωση (θα έσβηνε
+  /// τις αλλαγές) — SnackBar `receiptAlreadyEditing`, οι αλλαγές μένουν και
+  /// για απόρριψη υπάρχει το «Ακύρωση» στο banner.
   /// Επιτυχία → καθάρισμα επιλογής είδους (banner `editingId` εμφανίζεται
   /// στη σελίδα)· σφάλμα → snackbar (record error ή DataLoadException).
   Future<void> _editReceipt(
@@ -107,7 +110,12 @@ class RecentReceiptsList extends ConsumerWidget {
   ) async {
     final form = ref.read(receiptFormControllerProvider);
     if (form.isSaving) return;
-    if (form.draftLines.isNotEmpty && form.editingId != summary.id) {
+    // Ήδη υπό επεξεργασία: η επαναφόρτωση θα έσβηνε τις αλλαγές.
+    if (form.editingId == summary.id) {
+      AppFeedback.showSuccess(context, AppMessages.receiptAlreadyEditing);
+      return;
+    }
+    if (form.draftLines.isNotEmpty) {
       final discard = await showConfirmDialog(
         context,
         message: AppMessages.editDiscardDraftsConfirm,

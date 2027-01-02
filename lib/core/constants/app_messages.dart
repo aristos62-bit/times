@@ -214,4 +214,8 @@ abstract final class AppMessages {
   /// Γραμμές καλαθιού που αφαιρέθηκαν επειδή διαγράφηκε το είδος τους (#5).
   static String draftLinesRemoved(int count) =>
       'Αφαιρέθηκαν $count γραμμές από το καλάθι';
+
+  /// «Μολύβι» στην απόδειξη που είναι ήδη υπό επεξεργασία (#8).
+  static const String receiptAlreadyEditing =
+      'Η απόδειξη είναι ήδη υπό επεξεργασία';
 }

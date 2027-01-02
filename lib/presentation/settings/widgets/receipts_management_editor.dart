@@ -93,6 +93,8 @@ class ReceiptsManagementEditor extends ConsumerWidget {
   /// Guard drafts (discard-confirm, πνεύμα exit-confirm §2.2:244) και
   /// `goNamed` (AppRoutes SPoT — καμία νέα route· το pop-assert δεν αφορά
   /// το go). Το banner `editingId` φαίνεται στη φόρμα (Φάση Α).
+  /// Ίδια απόδειξη ήδη υπό επεξεργασία (#8): μόνο μετάβαση στην Εισαγωγή
+  /// χωρίς επαναφόρτωση (κρατά τις αλλαγές· το banner δείχνει edit mode).
   Future<void> _editAndGo(
     BuildContext context,
     WidgetRef ref,
@@ -100,7 +102,12 @@ class ReceiptsManagementEditor extends ConsumerWidget {
   ) async {
     final form = ref.read(receiptFormControllerProvider);
     if (form.isSaving) return;
-    if (form.draftLines.isNotEmpty && form.editingId != summary.id) {
+    // Ήδη υπό επεξεργασία: μόνο μετάβαση, χωρίς επαναφόρτωση.
+    if (form.editingId == summary.id) {
+      context.goNamed(AppRoutes.priceEntry);
+      return;
+    }
+    if (form.draftLines.isNotEmpty) {
       final discard = await showConfirmDialog(
         context,
         message: AppMessages.editDiscardDraftsConfirm,

@@ -215,6 +215,22 @@ void main() {
       );
     });
 
+    testWidgets('μολύβι ξανά στην ίδια απόδειξη → κρατά τις αλλαγές',
+        (tester) async {
+      final container = await pumpList(tester);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      container.read(receiptFormControllerProvider.notifier).removeDraftLine(0);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+
+      final form = container.read(receiptFormControllerProvider);
+      expect(form.draftLines, isEmpty);
+      expect(form.editingId, 1);
+      expect(find.text(AppMessages.receiptAlreadyEditing), findsOneWidget);
+    });
+
     testWidgets('μολύβι με drafts: guard απόρριψης (κρατά ή φορτώνει)',
         (tester) async {
       final container = await pumpList(tester);

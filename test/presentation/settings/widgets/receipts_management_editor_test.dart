@@ -338,5 +338,46 @@ void main() {
       expect(find.textContaining('Απόδειξη #'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('μολύβι ξανά στην ίδια απόδειξη → μόνο μετάβαση, κρατά αλλαγές',
+        (tester) async {
+      final container = await pumpApp(tester);
+      await goToSettings(tester);
+      await tester.scrollUntilVisible(
+        find.text(AppStrings.titleReceiptsSection),
+        300,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.titleReceiptsSection));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      final editingId =
+          container.read(receiptFormControllerProvider).editingId;
+      expect(editingId, isNotNull);
+
+      // Αλλαγή στην υπό επεξεργασία απόδειξη (αφαίρεση γραμμής).
+      container
+          .read(receiptFormControllerProvider.notifier)
+          .removeDraftLine(0);
+
+      // Επιστροφή στις Ρυθμίσεις — η section μένει ανοιχτή (IndexedStack).
+      await goToSettings(tester);
+      await tester.ensureVisible(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+
+      // Μόνο μετάβαση πίσω στην Εισαγωγή — χωρίς επαναφόρτωση/επιβεβαίωση.
+      expect(find.text(AppStrings.titlePriceEntry), findsOneWidget);
+      expect(find.text(AppMessages.editDiscardDraftsConfirm), findsNothing);
+      final form = container.read(receiptFormControllerProvider);
+      expect(form.editingId, editingId);
+      expect(form.draftLines, isEmpty);
+      expect(find.textContaining('Απόδειξη #'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

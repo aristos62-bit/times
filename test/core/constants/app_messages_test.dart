@@ -231,6 +231,15 @@ void main() {
       );
     });
 
+    // ─── Δεύτερο «μολύβι» σε υπό επεξεργασία απόδειξη (#8) ──────────────────
+    test('receiptAlreadyEditing = «Η απόδειξη είναι ήδη υπό επεξεργασία» (#8)',
+        () {
+      expect(
+        AppMessages.receiptAlreadyEditing,
+        'Η απόδειξη είναι ήδη υπό επεξεργασία',
+      );
+    });
+
     // ─── Καθολικός έλεγχος ποιότητας (ίδιο pattern με app_strings_test) ─────
     test('κανένα const string μη-κενό, χωρίς whitespace στα άκρα, χωρίς \\n', () {
       for (final text in _allConstStrings) {
@@ -275,4 +284,5 @@ const List<String> _allConstStrings = [
   AppMessages.appLockDisabled,
   AppMessages.catalogExported,
   AppMessages.cartDraftRestored,
+  AppMessages.receiptAlreadyEditing,
 ];
