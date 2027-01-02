@@ -347,4 +347,21 @@ abstract final class AppStrings {
   static const String backupExportCatalogAction = 'Εξαγωγή καταλόγου';
   /// Header στήλης συντομογραφίας μονάδας στον κατάλογο (§2.3 · 30-09-2026).
   static const String catalogUnitAbbreviation = 'Συντομογραφία';
+
+  // ─── Υπενθύμιση αντιγράφου (#4β · 02-01-2027) ──────────────────────────────
+  /// Label κατάστασης τελευταίας εξαγωγής στις Ρυθμίσεις → Αντίγραφα.
+  static const String backupLastExportLabel = 'Τελευταία εξαγωγή αντιγράφου';
+  /// Τιμή όταν δεν έγινε ποτέ εξαγωγή.
+  static const String backupNeverExported = 'Ποτέ';
+  /// Τίτλος κάρτας υπενθύμισης στην Αρχική.
+  static const String backupReminderTitle = 'Αντίγραφο ασφαλείας';
+  /// Μήνυμα όταν δεν έγινε ποτέ εξαγωγή (σύντομο — Ρυθμίσεις).
+  static const String backupReminderNever =
+      'Δεν έχει εξαχθεί ακόμη αντίγραφο ασφαλείας.';
+  /// Μήνυμα όταν η τελευταία εξαγωγή είναι παλαιότερη από το όριο ημερών.
+  static String backupReminderOverdue(int days) =>
+      'Έχουν περάσει $days ημέρες από την τελευταία εξαγωγή αντιγράφου.';
+  /// Υπόδειξη ενέργειας στην κάρτα της Αρχικής.
+  static const String backupReminderHomeHint =
+      'Κάνε εξαγωγή από τις Ρυθμίσεις → Αντίγραφα ασφαλείας.';
 }

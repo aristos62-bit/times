@@ -22,6 +22,7 @@ import 'package:times/data/local/app_database.dart';
 import 'package:times/data/models/category_tree_node.dart';
 import 'package:times/data/models/chart_totals.dart';
 import 'package:times/data/models/receipt_summary.dart';
+import 'package:times/data/providers/backup_reminder_providers.dart';
 import 'package:times/data/providers/settings_providers.dart';
 import 'package:times/data/providers/stream_providers.dart';
 import 'package:times/main.dart';
@@ -49,6 +50,9 @@ void main() {
           suppliersStreamProvider.overrideWith(
             (ref) => Stream.value(const <Supplier>[]),
           ),
+          // Υπενθύμιση αντιγράφου (#4β · 02-01-2027): η HomePage βλέπει
+          // ύπαρξη αποδείξεων — false (hermetic, χωρίς DB).
+          hasReceiptsProvider.overrideWithValue(false),
           supplierTotalsProvider.overrideWith(
             (ref, query) => Stream.value(const <ChartSlice>[]),
           ),

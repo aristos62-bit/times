@@ -17,16 +17,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'package:times/core/constants/app_constants.dart';
 import 'package:times/core/constants/app_errors.dart';
 import 'package:times/core/constants/app_messages.dart';
 import 'package:times/core/constants/app_strings.dart';
 import 'package:times/core/theme/app_theme.dart';
 import 'package:times/data/local/app_database.dart';
 import 'package:times/data/providers/backup_file_picker.dart';
+import 'package:times/data/providers/backup_reminder_providers.dart';
 import 'package:times/data/providers/database_providers.dart';
 import 'package:times/data/providers/settings_providers.dart';
+import 'package:times/data/providers/stream_providers.dart';
 import 'package:times/domain/services/backup_service.dart';
 import 'package:times/presentation/settings/widgets/backup_restore_section.dart';
 
@@ -51,6 +55,7 @@ void main() {
   late Directory tmpRoot;
   late AppDatabase db;
   late FakeBackupPicker picker;
+  late SharedPreferences prefs;
   var n = 0;
 
   setUpAll(() {
@@ -75,7 +80,9 @@ void main() {
     }
   });
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
     db = AppDatabase(
       executor: NativeDatabase(File('${tmpRoot.path}/s${n++}.sqlite')),
       skipSeed: true,
@@ -85,11 +92,14 @@ void main() {
 
   tearDown(() => db.closeSafely());
 
-  Widget wrap({ThemeData? theme}) {
+  Widget wrap({ThemeData? theme, bool hasReceipts = false}) {
     return ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         backupFilePickerProvider.overrideWithValue(picker),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        hasReceiptsProvider.overrideWithValue(hasReceipts),
+        todayProvider.overrideWithBuild((ref, self) => DateTime(2027, 1, 20)),
       ],
       child: MaterialApp(
         theme: theme,
@@ -102,12 +112,13 @@ void main() {
     WidgetTester tester,
     Size size, {
     ThemeData? theme,
+    bool hasReceipts = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(wrap(theme: theme));
+    await tester.pumpWidget(wrap(theme: theme, hasReceipts: hasReceipts));
     await tester.pumpAndSettle();
   }
 
@@ -197,6 +208,76 @@ void main() {
       await tester.tap(find.text(AppMessages.confirmDialogCancel));
       await tester.pumpAndSettle();
       expect(find.text(AppMessages.restoreSuccess), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    // ─── Κατάσταση / υπενθύμιση αντιγράφου (#4β · 02-01-2027) ─────────────
+    testWidgets('χωρίς αποδείξεις → «Ποτέ», χωρίς υπενθύμιση', (tester) async {
+      await pumpAt(tester, const Size(800, 600));
+      expect(
+        find.text(
+          '${AppStrings.backupLastExportLabel}: ${AppStrings.backupNeverExported}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.backupReminderNever), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('με πρόσφατη εξαγωγή → ημερομηνία, χωρίς υπενθύμιση', (
+      tester,
+    ) async {
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        DateTime(2027, 1, 18, 10).toIso8601String(),
+      );
+      await pumpAt(tester, const Size(800, 600), hasReceipts: true);
+      expect(
+        find.textContaining(AppStrings.backupLastExportLabel),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(AppStrings.backupNeverExported),
+        findsNothing,
+      );
+      expect(find.text(AppStrings.backupReminderNever), findsNothing);
+      expect(find.textContaining('Έχουν περάσει'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('αποδείξεις + ποτέ εξαγωγή → υπενθύμιση', (tester) async {
+      await pumpAt(tester, const Size(800, 600), hasReceipts: true);
+      expect(
+        find.text(
+          '${AppStrings.backupLastExportLabel}: ${AppStrings.backupNeverExported}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.backupReminderNever), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('αποδείξεις + ≥14 ημέρες → υπενθύμιση με ημέρες', (
+      tester,
+    ) async {
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        DateTime(2027, 1, 2, 10).toIso8601String(),
+      );
+      await pumpAt(tester, const Size(800, 600), hasReceipts: true);
+      expect(find.text(AppStrings.backupReminderOverdue(18)), findsOneWidget);
+      expect(find.text(AppStrings.backupReminderNever), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('αποδείξεις + 13 ημέρες → καμία υπενθύμιση', (tester) async {
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        DateTime(2027, 1, 7, 10).toIso8601String(),
+      );
+      await pumpAt(tester, const Size(800, 600), hasReceipts: true);
+      expect(find.textContaining('Έχουν περάσει'), findsNothing);
+      expect(find.text(AppStrings.backupReminderNever), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

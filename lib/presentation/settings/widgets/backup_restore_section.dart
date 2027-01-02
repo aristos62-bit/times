@@ -3,10 +3,12 @@
 /// Data-less `ConsumerWidget` (pattern Theme section + `SaveReceiptButton`):
 /// ΚΑΝΕΝΑ stream/`AsyncValue.when` — μόνο το `isWorking` flag του
 /// `BackupRestoreController` (disabled + spinner όσο τρέχει export/restore,
-/// §2.4 guard). Export → `runControllerOp` (`backupCreated`)· restore →
-/// pick → validate (ΠΡΙΝ το confirm, κλειδωμένη σειρά Δ) → `ConfirmDialog`
-/// (destructive) → `runControllerOp` (`restoreSuccess`). Feedback ΜΟΝΟ από
-/// εδώ μέσω `AppFeedback` — ποτέ μέσα σε dialogs (§2.4).
+/// §2.4 guard) + κατάσταση τελευταίας εξαγωγής/υπενθύμιση (#4β · 02-01-2027,
+/// από `lastBackupExportProvider`/`backupReminderStatusProvider` — sync
+/// reads, χωρίς UI state εδώ). Export → `runControllerOp` (`backupCreated`)·
+/// restore → pick → validate (ΠΡΙΝ το confirm, κλειδωμένη σειρά Δ) →
+/// `ConfirmDialog` (destructive) → `runControllerOp` (`restoreSuccess`).
+/// Feedback ΜΟΝΟ από εδώ μέσω `AppFeedback` — ποτέ μέσα σε dialogs (§2.4).
 /// Responsive §1.4: `Wrap` (320px, κανένα fixed ύψος)· dark/light από theme·
 /// semantics από τα text labels (§1.6).
 library;
@@ -20,7 +22,9 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/utils/app_feedback.dart';
+import '../../../data/providers/backup_reminder_providers.dart';
 import '../../../data/providers/settings_providers.dart';
+import '../../../data/providers/stream_providers.dart';
 import '../../shared/confirm_dialog.dart';
 import '../../shared/controller_op_runner.dart';
 import '../controllers/backup_restore_controller.dart';
@@ -88,10 +92,55 @@ class BackupRestoreSection extends ConsumerWidget {
     final working = ref.watch(
       backupRestoreControllerProvider.select((s) => s.isWorking),
     );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // Κατάσταση τελευταίας εξαγωγής + υπενθύμιση (#4β · 02-01-2027).
+    final lastExport = ref.watch(lastBackupExportProvider);
+    final reminder = ref.watch(backupReminderStatusProvider);
+    final lastExportText = lastExport == null
+        ? AppStrings.backupNeverExported
+        : MaterialLocalizations.of(context).formatMediumDate(lastExport);
+    final reminderMessage = switch (reminder) {
+      BackupReminderStatus.neverExported => AppStrings.backupReminderNever,
+      BackupReminderStatus.overdue => AppStrings.backupReminderOverdue(
+        backupDaysSince(lastExport!, ref.watch(todayProvider)),
+      ),
+      BackupReminderStatus.none => null,
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          '${AppStrings.backupLastExportLabel}: $lastExportText',
+          style: theme.textTheme.bodyMedium,
+        ),
+        if (reminderMessage != null) ...[
+          const SizedBox(height: AppConstants.spacingM),
+          Container(
+            padding: const EdgeInsets.all(AppConstants.spacingM),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer,
+              borderRadius: BorderRadius.circular(AppConstants.radiusS),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: scheme.onErrorContainer),
+                const SizedBox(width: AppConstants.spacingM),
+                Expanded(
+                  child: Text(
+                    reminderMessage,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: AppConstants.spacingM),
         Wrap(
           spacing: AppConstants.spacingM,
           runSpacing: AppConstants.spacingM,

@@ -8,6 +8,9 @@
 /// resolved δεδομένα στις κάρτες (`HomeChartCard` για τις 4 πίτες ·
 /// `TopItemsCard` · `ItemTrendCard` — η κάθε μία κάνει η ίδια watch).
 /// Τελευταία γραμμή: «Προσαρμογή Οθόνης» (collapsible, pattern Ρυθμίσεων).
+/// Στην κορυφή, υπό συνθήκη (#4β · 02-01-2027), η `BackupReminderCard`
+/// (υπενθύμιση αντιγράφου — μόνο όταν υπάρχουν αποδείξεις και λείπει ή είναι
+/// ≥14 ημέρες παλιό το τελευταίο αντίγραφο).
 /// Responsive §1.4: single-column `ListView` (κάρτες άνισου ύψους) + padding
 /// από SPoT — ποτέ σταθερό ύψος.
 library;
@@ -19,11 +22,13 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_enums.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/logging/app_logger.dart';
+import '../../data/providers/backup_reminder_providers.dart';
 import '../../data/providers/stream_providers.dart';
 import '../../domain/services/chart_helpers.dart';
 import 'controllers/home_chart_config_controller.dart';
 import 'state/home_chart_config.dart';
 import 'widgets/annual_purchases_card.dart';
+import 'widgets/backup_reminder_card.dart';
 import 'widgets/home_chart_card.dart';
 import 'widgets/home_customization_section.dart';
 import 'widgets/item_trend_card.dart';
@@ -75,6 +80,9 @@ class HomePage extends ConsumerWidget {
     // SPoT τρέχουσα ημέρα (§2.1): rebuild ΜΟΝΟ σε αλλαγή ημέρας —
     // λύνει το stale `now` σε ανοικτή σελίδα πάνω στα μεσάνυχτα.
     final now = ref.watch(todayProvider);
+    // Υπενθύμιση αντιγράφου (#4β): κάρτα μόνο όταν υπάρχει λόγος — η
+    // συνθήκη ζει στον `backupReminderStatusProvider` (SPoT, όχι εδώ).
+    final reminderStatus = ref.watch(backupReminderStatusProvider);
     final visible = ChartId.values
         .where((id) => config.entryOf(id).visible)
         .toList()
@@ -92,6 +100,15 @@ class HomePage extends ConsumerWidget {
             vertical: AppConstants.spacingL,
           ),
           children: [
+            if (reminderStatus != BackupReminderStatus.none) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppConstants.spacingM,
+                ),
+                child: BackupReminderCard(),
+              ),
+              const SizedBox(height: AppConstants.spacingL),
+            ],
             for (final id in visible) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(

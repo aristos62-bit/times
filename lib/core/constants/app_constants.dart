@@ -319,4 +319,8 @@ abstract final class AppConstants {
 
   // Key της SharedPreferences: τελευταία επιτυχημένη εξαγωγή (ISO-8601).
   static const String lastBackupExportKey = 'last_backup_export';
+
+  // Όριο υπενθύμισης αντιγράφου (#4 · απόφαση χρήστη 02-01-2027): ημέρες
+  // από την τελευταία εξαγωγή μετά τις οποίες εμφανίζεται υπενθύμιση.
+  static const int backupReminderDays = 14;
 }

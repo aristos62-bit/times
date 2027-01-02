@@ -13,14 +13,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:times/core/constants/app_constants.dart';
 import 'package:times/core/constants/app_strings.dart';
 import 'package:times/core/theme/app_theme.dart';
 import 'package:times/data/models/chart_totals.dart';
 import 'package:times/data/providers/annual_purchases_providers.dart';
+import 'package:times/data/providers/backup_reminder_providers.dart';
 import 'package:times/data/providers/settings_providers.dart';
 import 'package:times/data/providers/stream_providers.dart';
 import 'package:times/presentation/home/home_page.dart';
 import 'package:times/presentation/home/widgets/annual_purchases_chart.dart';
+import 'package:times/presentation/home/widgets/backup_reminder_card.dart';
 import 'package:times/presentation/home/widgets/home_chart_card.dart';
 import 'package:times/presentation/home/widgets/pie_3d_chart.dart';
 import 'package:times/presentation/home/widgets/top_items_card.dart';
@@ -57,10 +60,14 @@ void main() {
     ThemeData? theme,
     Size size = const Size(800, 600),
     TextScaler textScaler = TextScaler.noScaling,
+    bool hasReceipts = false,
   }) {
     return ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        // Υπενθύμιση αντιγράφου (#4β): ελεγχόμενη ύπαρξη αποδείξεων —
+        // χωρίς άνοιγμα DB stream εδώ (τα chart families είναι canned).
+        hasReceiptsProvider.overrideWithValue(hasReceipts),
         // Σταθερή ημέρα — χωρίς real Timer (no leak στα widget tests).
         todayProvider.overrideWithBuild((ref, self) => DateTime(2026, 9, 27)),
         supplierTotalsProvider.overrideWith(
@@ -148,6 +155,11 @@ const Size tallSize = Size(800, 2500);
       expect(
         find.text(AppStrings.homeCustomizationTitle, skipOffstage: false),
         findsOneWidget,
+      );
+      // Χωρίς αποδείξεις → καμία κάρτα υπενθύμισης αντιγράφου (#4β).
+      expect(
+        find.byType(BackupReminderCard, skipOffstage: false),
+        findsNothing,
       );
       expect(tester.takeException(), isNull);
     });
@@ -245,6 +257,73 @@ const Size tallSize = Size(800, 2500);
         find.text('12,34 €', skipOffstage: false),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    // ─── Υπενθύμιση αντιγράφου (#4β · 02-01-2027) ─────────────────────────
+    testWidgets('αποδείξεις + ποτέ εξαγωγή → κάρτα υπενθύμισης στην κορυφή', (
+      tester,
+    ) async {
+      await pumpPage(tester, wrap(hasReceipts: true), tallSize);
+      expect(
+        find.byType(BackupReminderCard, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          '${AppStrings.backupReminderNever} '
+          '${AppStrings.backupReminderHomeHint}',
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('αποδείξεις + 14 ημέρες → κάρτα με ημέρες', (tester) async {
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        DateTime(2026, 9, 13, 10).toIso8601String(),
+      );
+      await pumpPage(tester, wrap(hasReceipts: true), tallSize);
+      expect(
+        find.text(
+          '${AppStrings.backupReminderOverdue(14)} '
+          '${AppStrings.backupReminderHomeHint}',
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('αποδείξεις + 13 ημέρες → καμία κάρτα', (tester) async {
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        DateTime(2026, 9, 14, 10).toIso8601String(),
+      );
+      await pumpPage(tester, wrap(hasReceipts: true), tallSize);
+      expect(
+        find.byType(BackupReminderCard, skipOffstage: false),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('χωρίς αποδείξεις + ποτέ εξαγωγή → καμία κάρτα', (tester) async {
+      await pumpPage(tester, wrap(), tallSize);
+      expect(
+        find.byType(BackupReminderCard, skipOffstage: false),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('κάρτα υπενθύμισης: mobile 320px — κανένα overflow', (
+      tester,
+    ) async {
+      await pumpPage(tester, wrap(hasReceipts: true), const Size(320, 600));
+      expect(find.byType(BackupReminderCard), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
