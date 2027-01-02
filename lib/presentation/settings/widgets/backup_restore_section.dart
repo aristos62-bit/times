@@ -99,7 +99,7 @@ class BackupRestoreSection extends ConsumerWidget {
     final reminder = ref.watch(backupReminderStatusProvider);
     final lastExportText = lastExport == null
         ? AppStrings.backupNeverExported
-        : MaterialLocalizations.of(context).formatMediumDate(lastExport);
+        : MaterialLocalizations.of(context).formatShortDate(lastExport);
     final reminderMessage = switch (reminder) {
       BackupReminderStatus.neverExported => AppStrings.backupReminderNever,
       BackupReminderStatus.overdue => AppStrings.backupReminderOverdue(

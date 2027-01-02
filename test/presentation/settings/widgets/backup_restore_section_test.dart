@@ -8,6 +8,8 @@
 /// valid→dialog, dialog-cancel. Pump-σύμβαση: σκέτο `pump` με snackbar
 /// (4s timer μπλοκάρει το settle)· dialogs κάνουν settle κανονικά.
 /// Responsive §1.4 (3 μεγέθη) + dark (§1.5, πρότυπο V12). Χωρίς FakeAsync.
+/// Ελληνικά localizations (όπως main) — η ημερομηνία τελευταίας εξαγωγής
+/// ελέγχεται με formatShortDate (με έτος, fix #4β 02-01-2027).
 library;
 
 import 'dart:io';
@@ -103,6 +105,9 @@ void main() {
       ],
       child: MaterialApp(
         theme: theme,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('el')],
+        locale: const Locale('el'),
         home: const Scaffold(body: BackupRestoreSection()),
       ),
     );
@@ -242,6 +247,30 @@ void main() {
       );
       expect(find.text(AppStrings.backupReminderNever), findsNothing);
       expect(find.textContaining('Έχουν περάσει'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ημερομηνία με έτος (formatShortDate, όχι formatMediumDate)', (
+      tester,
+    ) async {
+      final date = DateTime(2026, 1, 18, 10);
+      await prefs.setString(
+        AppConstants.lastBackupExportKey,
+        date.toIso8601String(),
+      );
+      await pumpAt(tester, const Size(800, 600));
+      final ctx = tester.element(find.byType(BackupRestoreSection));
+      final loc = MaterialLocalizations.of(ctx);
+      final expected =
+          '${AppStrings.backupLastExportLabel}: ${loc.formatShortDate(date)}';
+      expect(expected, contains('2026'));
+      expect(find.text(expected), findsOneWidget);
+      expect(
+        find.text(
+          '${AppStrings.backupLastExportLabel}: ${loc.formatMediumDate(date)}',
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     });
 
