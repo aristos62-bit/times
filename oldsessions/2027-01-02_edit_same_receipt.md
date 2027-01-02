@@ -54,3 +54,31 @@
   `app_messages_test.dart`, `recent_receipts_list_actions_test.dart`,
   `receipts_management_editor_test.dart`, `oldsessions.md`, `error_list.md`
   (πριν τα edits).
+
+## Device test (POCO X3 `9593c01e`)
+
+- Release APK (`flutter build apk --release --no-pub`) · fixture SQLite v5
+  (`Milk`/`Market`/`Τεμάχιο` + απόδειξη #1 ημερομηνίας σήμερα, 1 γραμμή
+  2,00 €) μέσω Επαναφοράς αντιγράφου (σημ.: `receipts.date` σε unix
+  **seconds** — drift default mapping).
+- Σενάρια (όλα OK):
+  - Εισαγωγή → μολύβι απόδειξης #1 → banner «Απόδειξη #1» + γραμμή Milk
+    → διαγραφή γραμμής (confirm «Ναι») → «Δεν υπάρχουν γραμμές ακόμα»,
+    «Ενημέρωση Απόδειξης» ανενεργή.
+  - Δεύτερο μολύβι στην ίδια απόδειξη (Πρόσφατες αποδείξεις) → SnackBar
+    «Η απόδειξη είναι ήδη υπό επεξεργασία», **καμία επαναφόρτωση** (η
+    γραμμή μένει σβησμένη, banner «Απόδειξη #1» και προμηθευτής Market
+    παραμένουν).
+  - Ρυθμίσεις → Αποδείξεις → μολύβι στην ίδια (υπό επεξεργασία) απόδειξη
+    → μόνο μετάβαση στο tab «Εισαγωγή», χωρίς dialog/επαναφόρτωση·
+    `draftLines` κενά, banner «Απόδειξη #1» ακέραιο.
+  - «Ακύρωση» στο banner → νέα κενή φόρμα· μολύβι απόδειξης #1 → φορτώνει
+    κανονικά τη γραμμή Milk (regression OK).
+- Logcat: 0 `FATAL` / `E/flutter` / `ANR`.
+- Cleanup: διαγραφή fixture από `/sdcard/Download` + `/sdcard/d.png` ·
+  `pm clear com.app.times` · επανεγκατάσταση `original-base.apk` (version
+  1.0.0) · ρυθμίσεις συσκευής αμετάβλητες (auto_time=1, auto_time_zone=1,
+  Europe/Athens, font_scale=1.0, accelerometer_rotation=1) · διαγραφή
+  `device test/`.
+- Το #8 μένει **Ανοιχτό** στο `error_list.md` έως ρητή απόφαση χρήστη για
+  κλείσιμο (κανόνας 9).
