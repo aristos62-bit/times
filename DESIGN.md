@@ -10,7 +10,7 @@
 |---|---|
 | Όνομα εφαρμογής | **Τιμές** (διεθνές/τεχνικό όνομα: `Times`) |
 | Σκοπός | Προσωπική καταγραφή αγορών/αποδείξεων, παρακολούθηση τιμών ειδών ανά προμηθευτή, στατιστικά και συγκρίσεις τιμών στον χρόνο |
-| Πλατφόρμα | Flutter/Dart — Android, iOS, Windows (desktop), Web (προαιρετικά αργότερα) |
+| Πλατφόρμα | Flutter/Dart — Android, iOS, Windows (desktop) · **Web εκτός υποστήριξης** (`dart:io`, `sqlite3` FFI) |
 | Γλώσσα UI | Ελληνικά (μοναδική γλώσσα, μέσω SPoT strings — όχι hardcoded) |
 | Βάση δεδομένων | SQLite μέσω **Drift** (type-safe ORM, ενεργά συντηρούμενο, αντικαθιστά το εγκαταλελειμμένο Isar) |
 | State management | Riverpod · **StreamProvider / AsyncNotifier όταν το state εξαρτάται από async πηγή (DB/stream)** — ό,τι χρειάζεται real-time · **plain Notifier όταν το state είναι καθαρά τοπικό/σύγχρονο**, με τα async actions σημειωμένα μέσα στο state (π.χ. `isSaving` flag) |

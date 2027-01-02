@@ -127,12 +127,15 @@
 | 107 | [#8: Δεύτερο «μολύβι» στην ίδια απόδειξη](oldsessions/2027-01-02_edit_same_receipt.md) | 02-01-2027 | Κλειστό | `AppMessages.receiptAlreadyEditing` (SPoT) · `RecentReceiptsList._editReceipt` same-id → SnackBar + return (καμία επαναφόρτωση) · `ReceiptsManagementEditor._editAndGo` same-id → μόνο `goNamed(priceEntry)` · `draftLines.isNotEmpty` μετά τον guard · controller αμετάβλητος · tests: actions (+1) + settings editor (+1, πραγματικός router) + app_messages (+1 + `_allConstStrings`) · **analyze 0** · **1759/1759** ✓ (+3) · device test POCO X3 OK (ίδιο μολύβι στην Εισαγωγή → SnackBar + κρατά αλλαγές · από Ρυθμίσεις → μόνο μετάβαση · Ακύρωση → κανονική επαναφόρτωση · logcat 0 · cleanup) · backups `backups/2027-01-02_edit_same_receipt/` |
 | 108 | [Docs alignment #2: AGENTS/DESIGN/oldsessions/error_list](oldsessions/2027-01-02_docs_align_2.md) | 02-01-2027 | Κλειστό | Μόνο docs · `AGENTS.md` κανόνας 7: εξαίρεση παραγόμενων (`*.g.dart`, `*.freezed.dart`) · `error_list.md` #9 σημείωση · `oldsessions.md`: #102/#105 status → Κλειστό, σημείωση για το ορφανό Κεφ. 68 (`catalog_export`), τρέχουσα φάση 02-01-2027 · `DESIGN.md`: συμπλήρωση συμπεριφοράς #8 σε §2.2/§2.3 · `README.md` αμετάβλητο · backups `backups/2027-01-02_docs_align_2/` |
 | 109 | [#6: `backups/` εκτός git](oldsessions/2027-01-02_backups_untrack.md) | 02-01-2027 | Κλειστό | `.gitignore` + `backups/` · `git rm -r --cached backups` (1477 tracked αρχεία εκτός index — τοπικά παραμένουν) · καμία αλλαγή κώδικα/tests (full 1759/1759 αμετάβλητο) · `error_list.md` #6 Κλειστό · backups `backups/2027-01-02_backups_untrack/` (τοπικά, ignored) |
+| 110 | [#10: Αφαίρεση web — εκτός υποστήριξης](oldsessions/2027-01-02_remove_web.md) | 02-01-2027 | Κλειστό | Διαγραφή `web/` (7 αρχεία) · αφαίρεση `web:` από `flutter_launcher_icons` στο `pubspec.yaml` · `README.md`: «Android και Windows — όχι web» · `DESIGN.md` §0: Web εκτός υποστήριξης (`dart:io`, `sqlite3` FFI) · `error_list.md` #10 Κλειστό · `flutter analyze` 0 · καμία αλλαγή Dart/tests (full 1759/1759) · backups `backups/2027-01-02_remove_web/` (τοπικά, ignored) |
 
 > **Σημείωση TOC:** το `oldsessions/2026-09-30_catalog_export.md` («Κεφάλαιο 68 — Εξαγωγή καταλόγου») έχει ίδιο αριθμό με το `2026-09-30_migration_scaffold.md` (Κεφ. 68) και **δεν** έχει δική του γραμμή στον πίνακα — δεν έγινε renumbering του ιστορικού (βλ. Κεφ. 96 CORRECTION + Κεφ. 108).
 
 ---
 
 ## ΤΡΕΧΟΥΣΑ ΚΑΤΑΣΤΑΣΗ (ΣΥΝΟΨΗ)
+
+- **#10 Αφαίρεση web — ΟΛΟΚΛΗΡΩΘΗΚΕ (Κεφ. 110, Κλειστό):** διαγραφή `web/` (7 αρχεία) · αφαίρεση `web:` από `flutter_launcher_icons` (`pubspec.yaml`) · `README.md` + `DESIGN.md` §0 δηλώνουν Android/Windows χωρίς web · `flutter analyze --no-pub` 0 · καμία αλλαγή Dart/tests (full 1759/1759) · `error_list.md` Ανοιχτά: #7, #9 · backups `backups/2027-01-02_remove_web/`.
 
 - **#6 `backups/` εκτός git — ΟΛΟΚΛΗΡΩΘΗΚΕ (Κεφ. 109, Κλειστό):** `backups/` στο `.gitignore` · `git rm -r --cached backups` (1477 tracked αρχεία εκτός index, 1480 τοπικά αρχεία παραμένουν) · καμία αλλαγή κώδικα/tests (full 1759/1759) · `error_list.md` Ανοιχτά: #7, #9, #10 · backups `backups/2027-01-02_backups_untrack/`.
 

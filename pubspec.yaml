@@ -102,9 +102,6 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icons/Times.png"
-  web:
-    generate: true
-    image_path: "assets/icons/Times.png"
   windows:
     generate: true
     image_path: "assets/icons/Times.png"
