@@ -73,11 +73,6 @@ void main() {
   Future<int> seedGala(AppDatabase db) async {
     // Μονάδα seed (μελλοντική χρήση tiles) — το id αγνοείται σκόπιμα.
     await UnitDao(db).insert(name: 'Τεμάχιο', abbreviation: 'τεμ');
-    // ΣΗΜ.: το ItemEditDialog key-άρει τα dropdowns με ValueKey(categoryId)
-    // και ValueKey(subCategoryId) — με cat.id == sub.id (π.χ. 1/1 σε φρέσκια
-    // βάση) τα keys συγκρούονται (εύρημα προς lib — εδώ seed με dummy
-    // κατηγορία ώστε τα ids να διαφέρουν).
-    await CategoryDao(db).insert(name: 'ΑΛΛΗ');
     final categoryId = await CategoryDao(db).insert(name: 'ΤΡΟΦΙΜΑ');
     final subId = await SubCategoryDao(db)
         .insert(categoryId: categoryId, name: 'Γαλακτοκομικά');
