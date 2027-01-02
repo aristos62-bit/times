@@ -60,3 +60,7 @@ android/.kotlin/
 *.jks
 *.keystore
 key.properties
+
+# Φάκελος backups ανά βήμα (02-01-2027, error_list #6): μένει ΜΟΝΟ τοπικά,
+# δεν δεσμεύεται στο git (τα παλιά commits διατηρούν ό,τι είχε μπει).
+backups/
